@@ -33,6 +33,17 @@
 .payapp-options:disabled input { opacity: 1; cursor: default; }
 .payapp-start-notice { margin: 20px 0; color: var(--brand-orange, #f56a00); font-size: 14px; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
 .payapp-start-notice strong { font-weight: 800; }
+.payapp-start-choice { min-width: 0; margin: 4px 0 16px; padding: 0; border: 0; }
+.payapp-start-choice legend { margin-bottom: 7px; padding: 0; font-size: 15px; font-weight: 750; }
+.payapp-start-rows { border: 1px solid #dce2e8; border-radius: 12px; overflow: hidden; }
+.payapp-start-rows > label { display: flex; align-items: center; gap: 9px; min-height: 44px; box-sizing: border-box; margin: 0; padding: 10px 12px; cursor: pointer; }
+.payapp-start-rows > label + label { border-top: 1px solid #e3e7ec; }
+.payapp-start-rows > label:has(:checked), .payapp-date-box { background: #fff4e8; }
+.payapp-start-rows input[type=radio] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--brand-orange, #f56a00); }
+.payapp-date-box { padding: 0 12px 12px 39px; }
+.payapp-date-box label { margin-bottom: 4px; font-size: 12px; }
+.payapp-date-box input { width: 100%; min-width: 0; min-height: 42px; box-sizing: border-box; padding: 8px 10px; border: 1px solid #e6aa80; border-radius: 8px; background: #fff; color: inherit; font: inherit; font-size: 16px; }
+.payapp-date-box p { margin: 6px 0 0; color: #77523b; font-size: 12px; }
 .payapp-help { margin: 8px 0 16px; color: #697586; font-size: 12px; line-height: 1.6; }
 .payapp-holding-note { word-break: keep-all; }
 .payapp-breakdown { display: grid; gap: 8px; margin: 0 0 16px; padding: 14px 12px; border-radius: 12px; background: #f5f7fa; font-size: 13px; }

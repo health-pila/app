@@ -36,6 +36,7 @@
     <p class="payapp-success-thanks">감사합니다.</p>
     <dl class="payapp-success-receipt">
       <div><dt>결제 상품</dt><dd id="payAppSuccessProduct"></dd></div>
+      <div id="payAppSuccessStartRow" hidden><dt>회원권 시작일</dt><dd id="payAppSuccessStart"></dd></div>
       <div id="payAppSuccessOptionsRow" hidden><dt>추가 옵션</dt><dd id="payAppSuccessOptions"></dd></div>
       <div class="payapp-success-total"><dt>결제 금액</dt><dd id="payAppSuccessAmount"></dd></div>
     </dl>
@@ -54,7 +55,21 @@
     <p class="payapp-help payapp-holding-note">헬스 홀딩 시 옵션 상품도 함께 홀딩됩니다.</p>
     <dl class="payapp-breakdown" aria-label="결제 금액 구성"><div><dt>헬스 3개월 특가</dt><dd>100,000원</dd></div><div id="payAppClothingBreakdown" hidden><dt>운동복 대여</dt><dd>15,000원</dd></div><div id="payAppLockerBreakdown" hidden><dt>개인락커 이용</dt><dd>15,000원</dd></div></dl>
     <p id="payAppPTNotice" class="payapp-start-notice" hidden><strong>결제 후 센터에서 일정 조율을 위한 문자를 드립니다.</strong></p>
-    <div id="payAppPhoneField"><p class="payapp-start-notice" id="payAppStartNotice"><strong>결제하신 회원권의 개시일은 기존 만료일 다음날로 지정됩니다.<br>시작일 변경이 필요하시면 센터로 문의해주세요.</strong></p><label for="payAppBuyerPhone">결제자 휴대전화번호</label><input id="payAppBuyerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="번호만 입력해주세요." aria-describedby="payAppPhoneHelp payAppStartNotice" maxlength="13" required><p id="payAppPhoneHelp" class="payapp-help">결제 안내에 사용할 번호를 입력해 주세요.</p></div>
+    <div id="payAppPhoneField">
+      <fieldset id="payAppStartChoice" class="payapp-start-choice">
+        <legend>회원권 시작일</legend>
+        <div class="payapp-start-rows">
+          <label><input id="payAppStartRenew" type="radio" name="membershipStart" value="after_expiry" checked>기존 회원권 만료일 다음날</label>
+          <label><input id="payAppStartCustom" type="radio" name="membershipStart" value="custom" aria-controls="payAppDateBox">희망 시작일 직접 선택</label>
+          <div id="payAppDateBox" class="payapp-date-box" hidden>
+            <label for="payAppStartDate">희망 시작일</label>
+            <input id="payAppStartDate" type="date" min="0001-01-01" max="9999-12-31" aria-describedby="payAppDateHelp" disabled>
+            <p id="payAppDateHelp">선택한 날짜를 센터에 전달해요.</p>
+          </div>
+        </div>
+      </fieldset>
+      <label for="payAppBuyerPhone">결제자 휴대전화번호</label><input id="payAppBuyerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="번호만 입력해주세요." aria-describedby="payAppPhoneHelp" maxlength="13" required><p id="payAppPhoneHelp" class="payapp-help">결제 안내에 사용할 번호를 입력해 주세요.</p></div>
+    <p id="payAppSavedStart" class="payapp-help" hidden></p>
     <p id="payAppCheckoutStatus" class="payapp-status" role="status"></p>
   </div>
   <div class="payapp-dialog-footer"><p class="payapp-total"><span>총 결제 금액</span><strong id="payAppTotal" aria-live="polite">100,000원</strong></p><button id="submitPayAppCheckout" class="payapp-primary" type="submit">100,000원 결제하기</button><button id="checkPayAppCheckout" class="payapp-secondary" type="button" hidden>결제 결과 다시 확인</button></div>
@@ -65,6 +80,13 @@
   const form = byId('payAppCheckoutForm'), phone = byId('payAppBuyerPhone'), phoneField = byId('payAppPhoneField');
   const submit = byId('submitPayAppCheckout'), recheck = byId('checkPayAppCheckout'), message = byId('payAppCheckoutStatus');
   const clothing = byId('payAppClothing'), locker = byId('payAppLocker'), optionFields = byId('payAppOptions');
+  const startFields = byId('payAppStartChoice'), customStart = byId('payAppStartCustom'), startDate = byId('payAppStartDate');
+  function restoreStartDate(value) {
+    startDate.value = value || '';
+    customStart.checked = Boolean(value);
+    byId('payAppStartRenew').checked = !value;
+  }
+  const chosenDate = () => !product.cartOnly && customStart.checked ? startDate.value : null;
   const selection = () => ({ clothing: product.cartOnly ? false : clothing.checked, locker: product.cartOnly ? false : locker.checked });
   const price = (value, item = product) => item.amount + item.months * 5000 * (Number(value.clothing) + Number(value.locker));
   const money = value => value.toLocaleString('ko-KR') + '원';
@@ -132,8 +154,8 @@
     dialog.querySelector('.payapp-breakdown').hidden = isPT;
     dialog.querySelector('.payapp-dialog-price').hidden = isPT;
     byId('payAppPTOffer').hidden = !isPT; byId('payAppPTExercises').hidden = !isPT;
-    byId('payAppPTNotice').hidden = !isPT; byId('payAppStartNotice').hidden = isPT;
-    phone.setAttribute('aria-describedby', 'payAppPhoneHelp ' + (isPT ? 'payAppPTNotice' : 'payAppStartNotice'));
+    byId('payAppPTNotice').hidden = !isPT; startFields.hidden = isPT;
+    phone.setAttribute('aria-describedby', isPT ? 'payAppPhoneHelp payAppPTNotice' : 'payAppPhoneHelp');
     const exerciseList = byId('payAppPTExercises').querySelector('ol'); exerciseList.replaceChildren();
     if (isPT) for (const exercise of ptSelection) { const li = document.createElement('li'); li.textContent = exercise.name; exerciseList.append(li); }
     byId('payAppCheckoutTitle').textContent = product.name;
@@ -155,6 +177,8 @@
     if (completed) {
       byId('payAppCheckoutTitle').textContent = '결제 완료';
       byId('payAppSuccessProduct').textContent = product.name;
+      byId('payAppSuccessStartRow').hidden = isPT || !order.membership_start_mode;
+      byId('payAppSuccessStart').textContent = order.requested_start_date || '기존 회원권 만료일 다음날';
       const extra = [order.options.clothing ? '운동복 대여' : '', order.options.locker ? '개인락커 이용' : ''].filter(Boolean);
       byId('payAppSuccessOptionsRow').hidden = !extra.length;
       byId('payAppSuccessOptions').textContent = extra.join(' · ');
@@ -165,10 +189,17 @@
       }
     } else delete dialog.dataset.completedOrder;
     phoneField.hidden = Boolean(order);
+    const savedStart = byId('payAppSavedStart');
+    savedStart.hidden = isPT || !order?.membership_start_mode || completed;
+    if (!savedStart.hidden) savedStart.textContent = '회원권 시작일 · ' + (order.requested_start_date || '기존 회원권 만료일 다음날');
     phone.disabled = Boolean(order) || busy;
     phone.required = !order;
     submit.hidden = Boolean(order) && (terminal || !safeUrl(order.pay_url));
     optionFields.disabled = Boolean(order || (pending && !editing)) || busy || checking;
+    startFields.disabled = isPT || optionFields.disabled;
+    byId('payAppDateBox').hidden = isPT || !customStart.checked;
+    startDate.disabled = startFields.disabled || !customStart.checked;
+    startDate.required = !startDate.disabled;
     byId('payAppClothingRow').classList.toggle('is-selected', clothing.checked);
     byId('payAppLockerRow').classList.toggle('is-selected', locker.checked);
     byId('payAppClothingBreakdown').hidden = !clothing.checked;
@@ -191,11 +222,15 @@
     if (!selected || typeof selected.clothing !== 'boolean' || typeof selected.locker !== 'boolean' || order.amount !== price(selected, orderProduct)) throw new Error('BAD_ORDER');
     const orderPT = orderProduct.cartOnly ? validatePT(order.pt_exercises) : [];
     if (orderProduct.cartOnly && (selected.clothing || selected.locker)) throw new Error('BAD_ORDER');
+    const mode = order.membership_start_mode, date = order.requested_start_date;
+    if (mode != null && (orderProduct.cartOnly || !['after_expiry', 'custom'].includes(mode))) throw new Error('BAD_ORDER');
+    if (mode === 'custom' ? typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) : date != null) throw new Error('BAD_ORDER');
     return { orderProduct, selected, orderPT };
   }
-  function matchesChoice(order, chosen, selected, exercises) {
+  function matchesChoice(order, chosen, selected, exercises, date) {
     const info = readOrder(order);
-    return info.orderProduct.code === chosen.code && info.selected.clothing === selected.clothing && info.selected.locker === selected.locker && (!chosen.cartOnly || samePT(info.orderPT, exercises));
+    return info.orderProduct.code === chosen.code && info.selected.clothing === selected.clothing && info.selected.locker === selected.locker &&
+      (order.requested_start_date ?? null) === date && (!chosen.cartOnly || samePT(info.orderPT, exercises));
   }
   function displayOrder(order, allowEdit = false) {
     const { orderProduct, selected, orderPT } = readOrder(order);
@@ -225,13 +260,18 @@
     const canEdit = (allowEdit || differentChoice) && order.payment_state === 'requested' && order.request_status === 'ready';
     if (canEdit) {
       const nextProduct = wantedProduct || orderProduct;
-      if (!editing || product.code !== nextProduct.code) { clothing.checked = false; locker.checked = false; phone.value = ''; }
+      if (!editing || product.code !== nextProduct.code) {
+        const sameProduct = nextProduct.code === orderProduct.code;
+        clothing.checked = sameProduct && selected.clothing; locker.checked = sameProduct && selected.locker; phone.value = '';
+        restoreStartDate(sameProduct ? order.requested_start_date : null);
+      }
       product = nextProduct;
       ptSelection = nextProduct.cartOnly ? (wantedPT || orderPT) : [];
       editing = true;
     } else {
       product = orderProduct; wantedProduct = null;
       editing = false; clothing.checked = selected.clothing; locker.checked = selected.locker;
+      restoreStartDate(order.requested_start_date);
       ptSelection = orderPT; wantedPT = null;
     }
     current = { ...order, product_code: orderProduct.code, options: selected }; pending.orderId = order.id; pending.productCode = orderProduct.code; savePending();
@@ -241,7 +281,7 @@
     if (['paid','cancelled','partial_refund'].includes(order.payment_state)) status(text[order.payment_state]);
     else if (order.request_status === 'failed') status('결제 요청이 거절됐어요. 닫은 뒤 상품을 다시 선택해 시도해 주세요.', true);
     else if (['creating','uncertain'].includes(order.request_status)) status('결제 요청 결과를 확인 중이에요. 새 결제를 반복하지 말고 결과를 다시 확인하거나 센터에 문의해 주세요.', true);
-    else if (editing) status(product.cartOnly ? '선택한 운동을 확인한 뒤 결제해 주세요.' : '옵션을 다시 선택한 뒤 결제해 주세요.');
+    else if (editing) status(product.cartOnly ? '선택한 운동을 확인한 뒤 결제해 주세요.' : '옵션과 회원권 시작일을 확인한 뒤 결제해 주세요.');
     else status(text[order.payment_state] || '결제 결과를 확인하고 있어요.');
     render();
   }
@@ -264,6 +304,8 @@
     if (error.code === 'AUTH_REQUIRED') return '로그인 상태를 확인한 뒤 다시 시도해 주세요.';
     if (error.code === 'CANCEL_UNCERTAIN') return '기존 결제 요청의 취소를 확인 중이에요. 결제 결과 다시 확인 후 시도해 주세요.';
     if (error.code === 'BAD_OPTIONS') return '추가 옵션을 다시 확인해 주세요.';
+    if (error.code === 'BAD_START_DATE') return '희망 시작일을 다시 선택해 주세요.';
+    if (error.code === 'START_UNCONFIRMED') return '시작일 저장을 확인하지 못했어요. 센터에 문의해 주세요.';
     if (error.code === 'BAD_PHONE') return '휴대전화번호를 정확히 입력해 주세요.';
     if (error.code === 'BAD_EXERCISES') return '장바구니의 운동 종목을 다시 확인해 주세요.';
     return '결제 요청 상태를 확인하지 못했어요. 같은 결제를 반복하지 말고 다시 확인해 주세요.';
@@ -281,6 +323,7 @@
         returning = false;
         pending = null; savePending(); current = null; editing = false; choiceBlocked = false;
         if (wantedProduct) product = wantedProduct;
+        restoreStartDate(null);
         clothing.checked = false; locker.checked = false; phone.value = '';
         status('이 계정에서 확인할 수 있는 결제가 없어요.');
       }
@@ -298,6 +341,7 @@
       pending = null; current = null; editing = false; choiceBlocked = false; clothing.checked = false; locker.checked = false; savePending();
     }
     if (chosen) {
+      if (!pending || product.code !== chosen.code) restoreStartDate(null);
       if (pending && product.code !== chosen.code) { editing = true; choiceBlocked = true; }
       if (product.code !== chosen.code) { clothing.checked = false; locker.checked = false; phone.value = ''; }
       product = chosen;
@@ -325,7 +369,7 @@
     if (product.cartOnly && document.documentElement.dataset.oneDayPtEnabled === 'false') return;
     if (!active() || busy || checking || choiceBlocked) return;
     if (current && !editing) {
-      if (!matchesChoice(current, product, selection(), ptSelection)) { displayOrder(current, true); return; }
+      if (!matchesChoice(current, product, selection(), ptSelection, chosenDate())) { displayOrder(current, true); return; }
       if (safeUrl(current.pay_url)) { popup = reserveWindow(); navigate(current.pay_url); pollCount = 0; poll(); } return;
     }
     const value = phone.value.replace(/[\s-]/g, '');
@@ -333,6 +377,8 @@
     phone.setCustomValidity('');
     // 사용자 클릭 안에서 먼저 창을 확보하여 모바일 팝업 차단을 줄입니다.
     const selected = selection(), selectedProduct = product, selectedPT = selectedProduct.cartOnly ? validatePT(ptSelection) : [];
+    const requestedDate = chosenDate();
+    if (requestedDate !== null && !startDate.reportValidity()) return;
     wantedProduct = selectedProduct; wantedPT = selectedProduct.cartOnly ? selectedPT : null;
     popup = reserveWindow();
     if (!editing) { pending ||= { requestId: crypto.randomUUID(), orderId: null, productCode: selectedProduct.code }; savePending(); }
@@ -353,9 +399,12 @@
       }
       pending.ptExercises = selectedPT; savePending();
       for (let attempt = 0; attempt < 2; attempt++) {
-        const order = await api({ action: 'create', product_code: selectedProduct.code, request_id: pending.requestId, phone: value, options: selected, ...(selectedProduct.cartOnly ? { pt_exercises: selectedPT } : {}) });
+        const order = await api({ action: 'create', product_code: selectedProduct.code, request_id: pending.requestId, phone: value, options: selected, ...(selectedProduct.cartOnly ? { pt_exercises: selectedPT } : { requested_start_date: requestedDate }) });
         if (!live(token)) return;
-        if (matchesChoice(order, selectedProduct, selected, selectedPT)) {
+        if (!selectedProduct.cartOnly && !Object.hasOwn(order, 'membership_start_mode')) {
+          const error = new Error(); error.code = 'START_UNCONFIRMED'; throw error;
+        }
+        if (matchesChoice(order, selectedProduct, selected, selectedPT, requestedDate) && (selectedProduct.cartOnly || order.membership_start_mode != null)) {
           displayOrder(order); phone.value = '';
           if (safeUrl(order.pay_url)) navigate(order.pay_url);
           else if (popup && !popup.closed) popup.close();
@@ -384,7 +433,7 @@
     } catch (error) {
       if (!live(token)) return;
       if (popup && !popup.closed) popup.close(); status(failureText(error), true);
-      if (['NOT_CONFIGURED','NOT_ENABLED','AUTH_REQUIRED','BAD_PHONE','BAD_OPTIONS','BAD_REQUEST','BAD_EXERCISES'].includes(error.code)) { pending = null; savePending(); }
+      if (['NOT_CONFIGURED','NOT_ENABLED','AUTH_REQUIRED','BAD_PHONE','BAD_OPTIONS','BAD_REQUEST','BAD_EXERCISES','BAD_START_DATE'].includes(error.code)) { pending = null; savePending(); }
     } finally { if (live(token)) { busy = false; render(); poll(); } }
   }
   function reset() {
@@ -393,6 +442,7 @@
     popup = null; close(); client = null; userId = ''; restorePage = null; originTab = null; returning = false;
     product = PRODUCTS[0]; wantedProduct = null;
     ptSelection = []; wantedPT = null; paidNotices.clear();
+    restoreStartDate(null);
     busy = false; checking = false; pending = null; current = null; editing = false; choiceBlocked = false; clothing.checked = false; locker.checked = false; phone.value = ''; phone.setCustomValidity(''); status(''); render();
   }
   function start(nextClient, nextUserId, openOrigin) {
@@ -421,6 +471,7 @@
   phone.addEventListener('blur', queuePaymentViewport);
   form.addEventListener('submit', event => { void purchase(event); });
   clothing.addEventListener('change', render); locker.addEventListener('change', render);
+  startFields.addEventListener('change', render);
   phone.addEventListener('input', () => phone.setCustomValidity(''));
   recheck.addEventListener('click', () => { pollCount = 0; void check(); });
   window.addEventListener('message', event => {

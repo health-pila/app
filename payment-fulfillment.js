@@ -21,6 +21,13 @@
       .filter(([key])=>order?.options?.[key]===true)
       .map(([,label])=>label+duration);
   }
+  function membershipStartLabel(productCode, record) {
+    if (!optionMonths.has(productCode)) return '';
+    if (record?.membership_start_mode === 'after_expiry') return '회원권 시작일 · 기존 회원권 만료일 다음날';
+    if (record?.membership_start_mode === 'custom' && /^\d{4}-\d{2}-\d{2}$/.test(record.requested_start_date)) return '희망 시작일 · ' + record.requested_start_date;
+    if (record?.membership_start_mode === null) return '시작일 선택 기록 없음';
+    return '회원권 시작일 · 확인 필요';
+  }
   async function request(db,name,args){
     const controller=new AbortController();let timeout;
     try{
@@ -109,5 +116,5 @@
   window.addEventListener('focus',()=>schedule(1000));
   document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=null;}else schedule(1000);});
   new MutationObserver(()=>{if(screen.hidden&&owner)reset();}).observe(screen,{attributes:true,attributeFilter:['hidden']});
-  window.PaymentFulfillment=Object.freeze({start,reset,getStatuses,formatTime,request,optionLabels});
+  window.PaymentFulfillment=Object.freeze({start,reset,getStatuses,formatTime,request,optionLabels,membershipStartLabel});
 })();

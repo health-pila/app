@@ -122,6 +122,8 @@
       member.append(textNode('strong', 'admin-payment-name', identity));
       heading.append(member, textNode('span', `admin-payment-state is-${entry.payment_state}`, labels[entry.payment_state] || '상태 확인 필요'));
       card.append(heading, textNode('h3', 'admin-payment-product', entry.product_name));
+      const startLabel = window.PaymentFulfillment.membershipStartLabel(entry.product_code, applicationStates.get(entry.id));
+      if (startLabel) card.append(textNode('p', 'admin-payment-options', startLabel));
       const options = window.PaymentFulfillment.optionLabels(entry);
       if (entry.product_code === 'one-day-pt') {
         const selected = document.createElement('ol'); selected.className = 'one-day-pt-exercises';
@@ -173,7 +175,7 @@
       const {data,error}=await window.PaymentFulfillment.request(db,'payapp_mark_order_applied',{p_order_id:entry.id});
       if(token!==generation||owner!==userId||!active())return;
       if(error||data?.ok!==true||data.version!==1||data.order_id!==entry.id||data.state!=='applied'||!Number.isFinite(Date.parse(data.applied_at)))throw Error('UNCONFIRMED');
-      applicationStates.set(entry.id,{order_id:entry.id,state:'applied',applied_at:data.applied_at,acknowledged_at:data.acknowledged_at});
+      applicationStates.set(entry.id,{...applicationStates.get(entry.id),order_id:entry.id,state:'applied',applied_at:data.applied_at,acknowledged_at:data.acknowledged_at});
       void window.AdminWorkspace?.refreshPayments();
       status('상품 적용 완료로 표시했어요. 회원에게 안내가 표시됩니다.');
     }catch(_){if(token===generation&&owner===userId&&active())status('적용 처리 결과를 확인하지 못했어요. 새로고침 후 상태를 확인해 주세요.',true);}
