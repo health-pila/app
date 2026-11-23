@@ -8076,7 +8076,7 @@ function syncRoutineChangeRequest() {
   const state = routineChangeState;
   const unrequested = state.activeId === null && state.pending === false && state.tutorialEligible === true;
   routineRequestButton.textContent = state.pending === true ? "신청 내용 수정하기" : unrequested
-    ? "나에게 맞는 루틴 신청" : defaultRoutineRequestButtonText;
+    ? "나에게 맞는 루틴 받기" : defaultRoutineRequestButtonText;
   if (!unrequested) {
     memberRoutineApplication.hidden = true;
     memberTabPanels.routine.classList.remove("is-unrequested");

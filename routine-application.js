@@ -78,7 +78,7 @@
     }).join("\n");
   }
   function makeMemberUi() {
-    const ui = makeDialog("운동 루틴 신청서", "member-routine-application-dialog");
+    const ui = makeDialog("회원님께 맞는 루틴을 찾는 중", "member-routine-application-dialog");
     ui.close.textContent = "닫기";
     const progress = el("div", "routine-application-progress");
     progress.setAttribute("role", "progressbar"); progress.setAttribute("aria-valuemin","1"); progress.setAttribute("aria-valuemax","3");
