@@ -86,7 +86,7 @@
     const identityHeading = el('div', 'aw-app-identity-heading');
     identityHeading.append(el('h4', '', '앱 가입 정보'), $('adminAttendanceLookup'));
     identity.append(identityHeading, el('p', '', ''));
-    const compare = el('div', 'aw-identity-compare'); compare.append(identity, $('adminAttendanceCandidate')); access.append(compare);
+    const compare = el('div', 'aw-identity-compare'); compare.append(identity, $('adminAttendanceCandidate')); access.append(compare, $('adminLinkTransfer'));
     $('adminAttendanceCandidate').prepend(el('h4', '', '브로제이 조회 결과'));
     $('adminAttendanceTitle').textContent = '센터 출석 연결';
     $('adminAttendanceTitle').classList.add('aw-access-section-title');

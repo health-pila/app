@@ -25,7 +25,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="1200">
   <meta property="og:image:alt" content="헬스와 필라테스 화곡점 글자와 주황색 운동 심벌이 함께 있는 센터 로고">
-  <meta name="app-version" content="433">
+  <meta name="app-version" content="434">
   <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png?v=468131089e169951c9e69bd2da2438b9936a820229a0946a0780a358f6713fbe">
 
 
@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="center-member-access.css?v=2e55a4c6dc6794fd2ade5a186fef00c89b7bff8153c0249d9653eb6bd5ee0ba4">
   <link rel="stylesheet" href="center-memberships.css?v=9661715980532f4889a6bc0a4f76c6f577c070f0e9a554b9924f58ebda396dfe">
   <link rel="stylesheet" href="payment-fulfillment.css?v=8bd9c9fce26ec274e75f9a3b81f431a626ca697c1d3bb686141877a47e50a313">
-  <link rel="stylesheet" href="center-attendance.css?v=90bce303babf7e6723a1fc9e3fb9c0b2e47255603c85376242386108e4390b5b">
+  <link rel="stylesheet" href="center-attendance.css?v=4d87b679f249f2d4d1b711409eb3f117bb2efc8a906aff8f0e2090fafe521b23">
   <link rel="stylesheet" href="login-timing.css?v=e8b1744717916e861235f4dc5f5228a6be9cc312735cd812b19c67b38a79f884">
   <link rel="stylesheet" href="pilates-guide.css?v=69583f38a234c4617e93433d4079d889a6ce62295ad490254c8e7f068906713a">
   <script src="pilates-guide.js?v=93cc1e287a5e95fddf038369838d07ed2157f6135435677ad154b11df0d33bd0" defer></script>
@@ -724,6 +724,20 @@
           <div id="adminAttendanceCandidate" class="admin-attendance-candidate" hidden>
             <p id="adminAttendanceCandidateName"></p>
             <button id="adminAttendanceConfirm" class="admin-attendance-button admin-attendance-confirm" type="button" disabled>이 회원으로 연결</button>
+          </div>
+          <div id="adminLinkTransfer" hidden>
+            <button id="adminTransferOpen" class="admin-attendance-button" type="button" aria-expanded="false" aria-controls="adminTransferPreview">출석·이용권 연결 가져오기</button>
+            <div id="adminTransferPreview" hidden>
+              <p id="adminTransferStatus" role="status"></p>
+              <div id="adminTransferAccounts" hidden>
+                <label for="adminTransferSource">기존 연결 계정</label>
+                <select id="adminTransferSource"></select>
+                <strong>연결을 받을 계정</strong>
+                <p id="adminTransferTarget"></p>
+                <small>회원이 사용할 계정인지 확인해 주세요. 출석 기록과 헬스·필라테스 이용권이 함께 이동해요.</small>
+                <button type="button" id="adminTransferApply" class="admin-attendance-button admin-attendance-confirm">이 계정으로 이전</button>
+              </div>
+            </div>
           </div>
         </section>
         <section id="adminMemberAccessPanel" class="admin-member-access" aria-labelledby="adminMemberAccessTitle" hidden>
@@ -1507,7 +1521,7 @@
     </div>
   </dialog>
 
-  <script src="app-assets.js?v=3585f50aef5142e3a1390f57ad78224c166cc7baa07a2433df58bdf15fdfaa87"></script>
+  <script src="app-assets.js?v=f4788a4d0f406ccc12ad0d62eca77f7b829ac52a2f3fe14fc080c77f4df68eda"></script>
   <script src="deferred-images.js?v=663181d66366be28299e333f15b39eff5f1f4d79844e3b2eb3b3131358e7e18a"></script>
   <script src="login-timing.js?v=bf62a9708baa815f23755757b4ba7a3c7bfe54d2d6a678bab613c169e4e4afe4"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
@@ -1535,7 +1549,7 @@
   <script src="center-member-access.js?v=f4640aadf074556cab1c2f31bb1e8ccfda01f227e5369faad50bdb9fdcba055a"></script>
   <script src="app-usage.js?v=bcf55db434f4943e59d7de36f50a8ce9bba1e891df2104722e67db7c18f83b31"></script>
   <script src="center-memberships.js?v=f0ad31d73fbfdbb7b0eaef9111436a0dd5184d642c23e2dd10b522a970943e82"></script>
-  <script src="center-attendance.js?v=a2589d778293148c0f58dd1e38dcb3d7372b589a253caa9aab0af08fb14959e0"></script>
+  <script src="center-attendance.js?v=c31b880d08f4d6354b2a38d91d67ac9c432fe5eefbd0b430e61afb812fc8f676"></script>
   <script src="script.js?v=72b36e8813bac2a12c8318d76ce872c4ba8984766a6f6d20077e1d1ba685871f"></script>
   <script src="guest-demo.js?v=f46b459ae4dc9a3b1c3a5bb61cdd575ba0647bde4eb1b28606c511f947e4a906"></script>
 </body>

@@ -59,3 +59,13 @@
 #workoutLogTabPanel .center-weekend-hours span { white-space:nowrap; }
 #workoutLogTabPanel .center-weekend-hours-label { margin-right:auto;font-size:11px; }
 #workoutLogTabPanel .center-weekend-hours strong { color:#23344e;font-weight:500; }
+
+#adminLinkTransfer { margin-top:10px; }
+#adminTransferPreview { margin-top:8px; padding:12px; border:1px solid #dce4ef; border-radius:9px; background:#f7f9fc; }
+#adminTransferStatus, #adminTransferTarget { margin:0; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+#adminTransferAccounts:not([hidden]) { display:grid; gap:6px; max-width:540px; }
+#adminTransferAccounts label, #adminTransferAccounts strong { font-size:13px; font-weight:700; }
+#adminTransferSource { width:100%; min-width:0; padding:7px; }
+#adminTransferAccounts strong { margin-top:4px; }
+#adminTransferAccounts small { color:#47566c; line-height:1.5; }
+#adminTransferApply { justify-self:start; margin-top:4px; }

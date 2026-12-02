@@ -19,6 +19,7 @@
   let monthRequest = 0, monthAbort = null, loadingMonth = "", monthError = "";
   let view = { key: "", selected: "" };
   let adminRequest = 0, selectedMember = "", adminContext = null, candidate = null, adminBusy = false;
+  let transferPreview = null;
   let authSubscription = null;
 
   function memberVisible() {
@@ -35,6 +36,8 @@
     monthAbort?.abort(); monthAbort = null; loadingMonth = ""; monthError = "";
     client = null; userId = ""; role = ""; monthCache.clear(); view = { key: "", selected: "" };
     selectedMember = ""; adminContext = null; candidate = null; adminBusy = false;
+    clearTransfer();
+    if ($("adminLinkTransfer")) $("adminLinkTransfer").hidden = true;
     authSubscription?.unsubscribe(); authSubscription = null;
     if ($("adminAttendancePanel")) $("adminAttendancePanel").hidden = true;
     if ($("centerAttendanceDetails")) $("centerAttendanceDetails").hidden = true;
@@ -168,6 +171,93 @@
     text($("adminAttendanceStatus"), message);
     if ($("adminAttendancePanel")) $("adminAttendancePanel").dataset.state = state;
   }
+  function clearTransfer() {
+    transferPreview = null;
+    $("adminTransferSource").replaceChildren();
+    text($("adminTransferTarget"), "");
+    text($("adminTransferStatus"), "");
+    $("adminTransferAccounts").hidden = true;
+    $("adminTransferPreview").hidden = true;
+    $("adminTransferOpen").setAttribute("aria-expanded", "false");
+  }
+  function transferAccountLabel(account) {
+    const joined = Date.parse(account.joined_at);
+    const date = Number.isFinite(joined) ? koreanDate(joined) : "확인 필요";
+    return `${account.email || ("계정 " + account.id.slice(-8))} · 가입일 ${date}`;
+  }
+  function transferError(error) {
+    if (error?.message === "TRANSFER_SYNC_BUSY" || ["55P03", "40P01", "57014"].includes(error?.code)) return "동기화 작업 중이에요. 잠시 후 다시 시도해 주세요.";
+    if (error?.message === "TRANSFER_DATA_CONFLICT") return "기존 연결 정보가 달라요. 두 계정의 출석·이용권 정보를 확인해 주세요.";
+    if (["TRANSFER_SELECTION_CHANGED", "TRANSFER_TARGET_LINKED", "TRANSFER_TARGET_UNAVAILABLE"].includes(error?.message)) return "계정 또는 연결 상태가 바뀌었어요. 회원을 다시 선택해 주세요.";
+    return "연결 상태를 확인하지 못했어요. 두 계정의 상태를 다시 확인해 주세요.";
+  }
+  async function openTransfer() {
+    if (role !== "admin" || adminBusy || !adminContext?.member.identity_ready || adminContext.link) return;
+    if (!$("adminTransferPreview").hidden) { clearTransfer(); renderAdminContext(); return; }
+    const member = selectedMember, epoch = sessionEpoch, request = ++adminRequest;
+    adminBusy = true; candidate = null;
+    $("adminTransferPreview").hidden = false;
+    $("adminTransferOpen").setAttribute("aria-expanded", "true");
+    text($("adminTransferStatus"), "같은 이름과 전화번호 끝자리로 연결된 계정을 찾고 있어요.");
+    renderAdminContext();
+    try {
+      const { data, error } = await client.rpc("broj_admin_link_sources_v434", { p_target: member });
+      if (!adminCurrent(epoch, request, member)) return;
+      if (error) throw error;
+      if (data?.target?.id !== member || !Array.isArray(data.sources) ||
+          !data.sources.every(account => uuid(account?.id) && account.id !== member && account.crm)) throw Error("INVALID_ACCOUNTS");
+      if (!data.sources.length) {
+        text($("adminTransferStatus"), "같은 이름과 전화번호 끝자리로 연결된 기존 계정이 없어요.");
+        return;
+      }
+      const select = $("adminTransferSource");
+      if (data.sources.length > 1) select.add(new Option("기존 연결 계정을 선택해 주세요", ""));
+      for (const account of data.sources) select.add(new Option(transferAccountLabel(account), account.id));
+      transferPreview = data;
+      text($("adminTransferStatus"), "");
+      text($("adminTransferTarget"), transferAccountLabel(data.target));
+      $("adminTransferAccounts").hidden = false;
+    } catch (error) {
+      if (adminCurrent(epoch, request, member)) text($("adminTransferStatus"), transferError(error));
+    } finally {
+      if (adminCurrent(epoch, request, member)) { adminBusy = false; renderAdminContext(); }
+    }
+  }
+  async function applyTransfer() {
+    const preview = transferPreview, member = selectedMember;
+    const source = preview?.sources.find(item => item.id === $("adminTransferSource").value);
+    if (role !== "admin" || adminBusy || !source || preview.target.id !== member || adminContext?.link) return;
+    if (!window.confirm(`출석·이용권 연결을 옮길까요?\n\n기존 계정: ${transferAccountLabel(source)}\n받을 계정: ${transferAccountLabel(preview.target)}`)) return;
+    const epoch = sessionEpoch, request = ++adminRequest;
+    adminBusy = true; renderAdminContext(); text($("adminTransferStatus"), "출석·이용권 연결을 옮기고 있어요.");
+    try {
+      const { data, error } = await client.rpc("broj_admin_transfer_link_v434", {
+        p_source: source.id, p_target: member, p_expected: { source, target: preview.target }
+      });
+      // The transfer can finish even if the administrator selects a different member.
+      if (epoch !== sessionEpoch || role !== "admin") return;
+      if (error) throw error;
+      if (data?.ok !== true || data.source !== source.id || data.target !== member) throw Error("INVALID_RESULT");
+      window.AdminMemberPicker?.setLink(source.id, false);
+      window.AdminMemberPicker?.setLink(member, true);
+      void window.AdminMemberAlerts?.refresh(true, true);
+      if (!adminCurrent(epoch, request, member)) {
+        if ([source.id, member].includes(selectedMember)) await selectAdminMember(selectedMember, true);
+        return;
+      }
+      await selectAdminMember(member, true);
+      if (epoch === sessionEpoch && selectedMember === member && adminContext?.link)
+        showAdminMessage(`출석·이용권 연결을 가져왔어요. 이전한 출석 기록 ${data.attendance_count}건.`, "linked");
+    } catch (error) {
+      if (adminCurrent(epoch, request, member)) {
+        const message = transferError(error);
+        await selectAdminMember(member, true);
+        if (epoch === sessionEpoch && selectedMember === member && !adminContext?.link) showAdminMessage(message);
+      }
+    } finally {
+      if (adminCurrent(epoch, request, member)) { adminBusy = false; renderAdminContext(); }
+    }
+  }
   function renderAdminContext() {
     const panel = $("adminAttendancePanel"), button = $("adminAttendanceLookup");
     if (!panel || !button) return;
@@ -178,12 +268,18 @@
     const member = adminContext?.member;
     const linked = Boolean(adminContext?.link);
     button.textContent = !member || linked ? "연결 상태 새로고침" : "브로제이 회원 조회";
+    $("adminLinkTransfer").hidden = !member?.identity_ready || linked || panel.hidden;
+    $("adminTransferOpen").disabled = adminBusy;
+    $("adminTransferOpen").textContent = $("adminTransferPreview").hidden ? "출석·이용권 연결 가져오기" : "연결 이전 닫기";
+    $("adminTransferSource").disabled = adminBusy;
+    $("adminTransferApply").disabled = adminBusy || !transferPreview || !$("adminTransferSource").value;
     button.disabled = adminBusy || !selectedMember || (member && !linked && member.identity_ready !== true);
   }
   async function selectAdminMember(id, force = false) {
     const member = String(id || "");
     if (!force && member === selectedMember && adminContext) return;
     const request = ++adminRequest, epoch = sessionEpoch;
+    clearTransfer();
     selectedMember = member; adminContext = null; candidate = null; adminBusy = false;
     renderAdminContext();
     if (!uuid(member) || role !== "admin" || !client || $("adminScreen")?.hidden) return;
@@ -216,6 +312,7 @@
     if (adminContext.link) { await selectAdminMember(member, true); return; }
     if (!adminContext.member.identity_ready) return;
     const epoch = sessionEpoch, request = ++adminRequest;
+    clearTransfer();
     const profile = { ...adminContext.member };
     candidate = null; adminBusy = true; renderAdminContext(); showAdminMessage("센터 회원을 조회하고 있어요.");
     try {
@@ -271,7 +368,7 @@
       }
       if (data?.code === "profile_changed" || data?.code === "identity_not_ready") {
         adminContext = null; showAdminMessage("회원 정보가 바뀌었어요. 회원을 다시 선택해 주세요.");
-      } else if (data?.code === "link_conflict") showAdminMessage("다른 회원과 연결된 정보가 있어요. CRM과 기존 연결을 먼저 확인해 주세요.");
+      } else if (data?.code === "link_conflict") showAdminMessage("이미 다른 계정에 연결돼 있어요. 같은 회원이라면 ‘출석·이용권 연결 가져오기’에서 기존 계정을 확인해 주세요.");
       else showAdminMessage("연결을 확인하지 못했어요. 연결 상태를 다시 확인해 주세요.");
     } catch {
       if (adminCurrent(epoch, request, member)) { candidate = null; showAdminMessage("연결을 확인하지 못했어요. 회원을 다시 선택해 주세요."); }
@@ -280,6 +377,9 @@
     }
   }
 
+  $("adminTransferOpen")?.addEventListener("click", () => { void openTransfer(); });
+  $("adminTransferSource")?.addEventListener("change", renderAdminContext);
+  $("adminTransferApply")?.addEventListener("click", () => { void applyTransfer(); });
   $("adminAttendanceLookup")?.addEventListener("click", () => { void lookup(); });
   $("adminAttendanceConfirm")?.addEventListener("click", () => { void confirmLink(); });
   $("adminMemberSelect")?.addEventListener("attendance-status-change", () => {
