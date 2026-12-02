@@ -21,6 +21,12 @@
   const date=x=>typeof x==='string'&&/^20\d{2}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;
   const active=e=>e===epoch&&user&&client&&!screen.hidden;
   const linkState=id=>active(epoch)?updates.get(id)?.linked??(ready?linked.has(id):null):null;
+  // Only transport failures may reuse the same admin session's in-memory results.
+  function temporaryReadError(error){
+    return error?.message==='TIMEOUT'||error?.name==='AbortError'||error?.name==='TypeError'||
+      (!error?.code&&/fetch|network|timeout|failed to load/i.test(error?.message||''))||
+      error?.status>=500;
+  }
   const notify=()=>select.dispatchEvent(new Event('attendance-status-change'));
   const notifyEligibility=()=>select.dispatchEvent(new Event('eligibility-status-change'));
   const notifySort=()=>select.dispatchEvent(new Event('member-sort-change'));
@@ -75,11 +81,6 @@
     if(!eligibilityLoaded)return review(eligibilityFailed?'read_failed':'loading');
     const value=eligibility.get(id);
     if(!value)return review('not_collected');
-    if(value.state==='review')return value;
-    const time=Date.parse(value.synced_at),now=Date.now();
-    const koreaDay=new Date(now+9*3600000).toISOString().slice(0,10);
-    if(!Number.isFinite(time)||time<now-8*3600000||time>now+60000||
-      value.state==='valid'&&value.valid_until<koreaDay)return {...value,state:'review',reason:'stale',basis:null,valid_until:null};
     return value;
   }
   function renderEligibility(){
@@ -93,7 +94,7 @@
     }
     const refreshButton=$('adminMemberEligibilityRefresh');
     refreshButton.disabled=!enabled||eligibilityBusy;refreshButton.textContent=eligibilityBusy?'확인 중…':'분류 새로고침';
-    $('adminMemberEligibilityStatus').textContent=eligibilityFailed?'분류를 불러오지 못했어요. 모든 회원은 확인 필요로 표시돼요.':
+    $('adminMemberEligibilityStatus').textContent=eligibilityFailed?(eligibilityLoaded?'저장된 분류를 다시 불러오지 못해 이전 조회 결과를 표시해요.':'분류를 불러오지 못했어요. 모든 회원은 확인 필요로 표시돼요.'):
       eligibilityBusy?'이용권 분류를 확인하고 있어요.':'헬스·필라테스 기준 · 이용권 정보는 6시간마다 자동 수집돼요.';
     const selected=select.value,details=$('adminMemberEligibilityDetails'),value=eligibilityState(selected);
     details.hidden=!enabled||!selected;
@@ -165,10 +166,10 @@
       let dates;
       if(select.value===id&&membershipMember===id){
         resetHistory();historyForce=true;
-        dates=loadMembershipDates(id,true);
+        dates=loadMembershipDates(id);
       }
-      invalidateSortFacts(id);
-      await Promise.all([dates,loadEligibility()]);
+      sortSeq++;sortAbort?.abort();sortBusy=false;sortReadAt=0;
+      await Promise.all([dates,loadEligibility(),loadSortFacts(true)]);
       if(!current()||select.value!==id)return;
       const updated=membershipMember===id&&membershipData?.state==='ready'&&Date.parse(membershipData.synced_at)>=savedAt&&
         eligibilityLoaded&&Date.parse(eligibility.get(id)?.synced_at)>=savedAt;
@@ -191,18 +192,29 @@
     const state=membershipData.state;
     if(state!=='ready'){const messages={not_linked:'센터 출석 연결 후 확인할 수 있어요.',not_collected:'회원권 정보를 수집 중이에요.',stale:'최신 정보 확인이 필요해요.',incomplete:'일부 회원권 정보 확인이 필요해요.',sync_error:'최근 회원권 조회에 실패했어요.'};add('회원권 만료일:',messages[state]||'확인 필요');return;}
     const format=value=>`${value.slice(2,4)}. ${value.slice(5,7)}. ${value.slice(8,10)}`;
-    const today=koreaDay(),needsHistory=!membershipData.gym.current_end_at||membershipData.gym.current_end_at<today;
-    if(historyData&&(new Date(Date.parse(historyData.synced_at)+9*3600000).toISOString().slice(0,10)!==today||Date.now()-Date.parse(historyData.synced_at)>6*3600000)){historyData=null;historyReadAt=0;}
-    if(needsHistory&&!membershipBusy&&!historyBusy&&(historyForce||Date.now()-historyReadAt>=300000))void loadHistory(id);
+    const asOf=koreaDay(membershipData.synced_at),needsHistory=!membershipData.gym.current_end_at;
+    const savedOnly=membershipData.cached_only===true||Date.now()-Date.parse(membershipData.synced_at)>8*3600000;
+    if(needsHistory&&!savedOnly&&!membershipBusy&&!historyBusy&&(historyForce||Date.now()-historyReadAt>=300000))void loadHistory(id);
+    const history=historyData&&Date.parse(historyData.synced_at)>= (Date.parse(membershipData.history_at)||0)
+      ? historyData : membershipData.history_gym?{gym:membershipData.history_gym,synced_at:membershipData.history_at}:null;
     for(const [key,label] of [['gym','헬스회원권'],['pilates','필라테스 수강권']]){
       let item=membershipData[key];
       if(key==='gym'&&needsHistory){
-        if(!historyData){add('헬스회원권 만료일:',historyBusy?'지난 만료일 확인 중…':'만료일 확인 필요');continue;}
-        item=historyData.gym;
+        if(history&&Date.parse(history.synced_at)>=Date.parse(membershipData.synced_at)){
+          item=history.gym;
+        }else if(history&&!item.previous_end_at){
+          // An older history query can supply an expired date, never replace a newer entitlement.
+          const past=[history.gym.previous_end_at,history.gym.current_end_at].filter(d=>d&&d<asOf).sort().pop();
+          if(past)item={...item,previous_end_at:past};
+        }
+        if(!item.current_end_at&&!item.previous_end_at&&!item.scheduled_end_at.length&&historyBusy){
+          add('헬스회원권 만료일:','지난 만료일 확인 중…');continue;
+        }
       }
       if(item.current_end_at)add(label+' 만료일:',format(item.current_end_at));
-      else if(item.previous_end_at&&item.previous_end_at<today){
-        const days=Math.round((Date.parse(today+'T00:00:00Z')-Date.parse(item.previous_end_at+'T00:00:00Z'))/86400000);
+      else if(item.previous_end_at){
+        const reference=key==='gym'&&history&&item===history.gym?koreaDay(history.synced_at):asOf;
+        const days=Math.max(0,Math.round((Date.parse(reference+'T00:00:00Z')-Date.parse(item.previous_end_at+'T00:00:00Z'))/86400000));
         add('최근 '+label+' 만료일:',key==='gym'?item.previous_end_at.replaceAll('-','. ')+` · 만료 후 ${days}일`:format(item.previous_end_at),key==='gym');
       }else add(label+' 만료일:',key==='gym'?'만료일 확인 필요':item.uncertain?'확인 필요':'확인 가능한 정보 없음');
       for(const end of item.scheduled_end_at)add('이용 대기 '+label+' 만료일:',format(end));
@@ -217,16 +229,24 @@
       const {data,error}=await Promise.race([db.functions.invoke('admin-member-history',{body:{expected_admin_id:admin,user_id:id,force}}),
         new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('TIMEOUT')),45000);})]);
       if(!current())return;
-      if(error||data?.ok!==true||data.version!==399||data.user_id!==id||!Number.isFinite(Date.parse(data.synced_at)))throw Error('INVALID_HISTORY');
+      if(error){
+        // A failed upstream lookup has no replacement for the history already read.
+        if([401,403,404].includes(error.context?.status))historyData=null;
+        return;
+      }
+      if(data?.ok!==true||data.version!==399||data.user_id!==id||!Number.isFinite(Date.parse(data.synced_at)))throw Error('INVALID_HISTORY');
       const item=data.gym;
-      if(!item||typeof item.uncertain!=='boolean'||!['current_end_at','previous_end_at'].every(k=>item[k]===null||date(item[k]))||
-        !Array.isArray(item.scheduled_end_at)||item.scheduled_end_at.length>200||!item.scheduled_end_at.every(date)||
+      if(!validSummary(item)||
         item.previous_end_at&&item.previous_end_at>=koreaDay()||item.current_end_at&&item.current_end_at<koreaDay())throw Error('INVALID_HISTORY');
       historyData=data;
-    }catch(_){if(current())historyData=null;}
+    }catch(error){if(current()&&!temporaryReadError(error))historyData=null;}
     finally{clearTimeout(timer);if(current()){historyBusy=false;historyReadAt=Date.now();renderEligibility();}}
   }
-  async function loadMembershipDates(id,keepOnError=false){
+  function validSummary(item){
+    return item&&typeof item.uncertain==='boolean'&&['current_end_at','previous_end_at'].every(k=>item[k]===null||date(item[k]))&&
+      Array.isArray(item.scheduled_end_at)&&item.scheduled_end_at.length<=200&&item.scheduled_end_at.every(date);
+  }
+  async function loadMembershipDates(id){
     const e=epoch,number=++membershipSeq,db=client;membershipBusy=true;
     const current=()=>active(e)&&number===membershipSeq&&membershipMember===id&&select.value===id;
     const abort=new AbortController();let timer;
@@ -234,12 +254,13 @@
       let q=db.rpc('admin_member_memberships_v345',{p_user_id:id});if(q.abortSignal)q=q.abortSignal(abort.signal);
       const {data,error}=await Promise.race([q,new Promise((_,reject)=>{timer=setTimeout(()=>{abort.abort();reject(Error('TIMEOUT'));},10000);})]);
       if(!current())return;
-      if(error||data?.ok!==true||data.version!==1||data.user_id!==id||!['ready','not_linked','not_collected','stale','incomplete','sync_error'].includes(data.state)||
+      if(error)throw error;
+      if(data?.ok!==true||data.version!==1||data.user_id!==id||!['ready','not_linked','not_collected','stale','incomplete','sync_error'].includes(data.state)||
         data.synced_at!==null&&(typeof data.synced_at!=='string'||!Number.isFinite(Date.parse(data.synced_at))))throw Error('INVALID_MEMBERSHIPS');
-      if(data.state==='ready')for(const key of ['gym','pilates']){const item=data[key];if(!item||typeof item.uncertain!=='boolean'||
-        !['current_end_at','previous_end_at'].every(k=>item[k]===null||date(item[k]))||!Array.isArray(item.scheduled_end_at)||item.scheduled_end_at.length>200||!item.scheduled_end_at.every(date))throw Error('INVALID_DATES');}
+      if(data.state==='ready'&&(!Number.isFinite(Date.parse(data.synced_at))||!validSummary(data.gym)||!validSummary(data.pilates)))throw Error('INVALID_DATES');
+      if(data.history_gym!=null&&(!validSummary(data.history_gym)||!Number.isFinite(Date.parse(data.history_at))))throw Error('INVALID_HISTORY');
       membershipData=data;
-    }catch(_){if(current()&&!keepOnError)membershipData=null;}
+    }catch(error){if(current()&&!temporaryReadError(error))membershipData=null;}
     finally{clearTimeout(timer);if(current()){membershipBusy=false;membershipReadAt=Date.now();renderEligibility();}}
   }
   function refresh(){
@@ -253,11 +274,10 @@
     }
     renderEligibility();renderSort();renderRestrictions();
   }
-  const koreaDay=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+  const koreaDay=at=>new Date((at?Date.parse(at):Date.now())+9*3600000).toISOString().slice(0,10);
   function gymExpiry(id){
     if(!active(epoch))return null;
-    const value=sortFacts.get(id),at=Date.parse(value?.synced_at),now=Date.now();
-    return value&&date(value.gym_end_at)&&Number.isFinite(at)&&at>=now-8*3600000&&at<=now+60000?value.gym_end_at:null;
+    return sortFacts.get(id)?.gym_end_at||null;
   }
   function renderSort(){
     const input=$('adminMemberSort'),status=$('adminMemberSortStatus');
@@ -293,7 +313,8 @@
       let query=db.rpc('broj_admin_member_sort_facts');if(query.abortSignal)query=query.abortSignal(abort.signal);
       const {data,error}=await Promise.race([query,new Promise((_,reject)=>{timer=setTimeout(()=>{abort.abort();reject(Error('TIMEOUT'));},10000);})]);
       if(!active(e)||request!==sortSeq)return;
-      if(error||data?.ok!==true||data.version!==1||!Array.isArray(data.members)||data.members.length>100000)throw Error('INVALID_SORT_FACTS');
+      if(error)throw error;
+      if(data?.ok!==true||data.version!==1||!Array.isArray(data.members)||data.members.length>100000)throw Error('INVALID_SORT_FACTS');
       const entries=new Map();
       for(const row of data.members){
         if(!row||!uuid(row.user_id)||entries.has(row.user_id)||(row.gym_end_at!==null&&!date(row.gym_end_at))||
@@ -301,7 +322,10 @@
         entries.set(row.user_id,{gym_end_at:row.gym_end_at,synced_at:row.synced_at});
       }
       sortFacts=entries;sortLoaded=true;sortFailed=false;sortReadAt=Date.now();
-    }catch(_){if(active(e)&&request===sortSeq){sortFacts.clear();sortLoaded=false;sortFailed=true;sortReadAt=Date.now();}}
+    }catch(error){if(active(e)&&request===sortSeq){
+      if(!temporaryReadError(error)){sortFacts.clear();sortLoaded=false;}
+      sortFailed=true;sortReadAt=Date.now();
+    }}
     finally{clearTimeout(timer);if(active(e)&&request===sortSeq){sortBusy=false;sortAbort=null;renderSort();notifySort();}}
   }
   function setSort(value){
@@ -315,6 +339,9 @@
     if(id)sortFacts.delete(id);else sortFacts.clear();renderSort();notifySort();void loadSortFacts();
   }
   function invalidateChangedLinks(before,after){
+    if(membershipMember&&before.has(membershipMember)!==after.has(membershipMember)){
+      membershipSeq++;membershipData=null;membershipBusy=false;membershipReadAt=0;resetHistory();
+    }
     if([...sortFacts.keys()].some(id=>before.has(id)!==after.has(id)))invalidateSortFacts();
     if(!eligibilityLoaded)return false;
     let changed=false;
@@ -356,7 +383,8 @@
       let query=db.rpc('broj_admin_member_eligibility');if(query.abortSignal)query=query.abortSignal(abort.signal);
       const {data,error}=await Promise.race([query,new Promise((_,reject)=>{timer=setTimeout(()=>{abort.abort();reject(Error('TIMEOUT'));},10000);})]);
       if(!active(e)||request!==eligibilitySeq)return;
-      if(error||data?.ok!==true||data.version!==1||data.automatic_restriction!==false||
+      if(error)throw error;
+      if(data?.ok!==true||data.version!==1||data.automatic_restriction!==false||
         !Array.isArray(data.members)||data.members.length>100000)throw Error('INVALID_ELIGIBILITY');
       const entries=new Map();
       for(const value of data.members){
@@ -371,7 +399,10 @@
         if(changed>version){entries.delete(id);refreshAgain=true;}else eligibilityChanges.delete(id);
       }
       eligibility=entries;eligibilityLoaded=true;eligibilityFailed=false;eligibilityReadAt=refreshAgain?0:Date.now();
-    }catch(_){if(active(e)&&request===eligibilitySeq){eligibility.clear();eligibilityLoaded=false;eligibilityFailed=true;eligibilityReadAt=Date.now();}}
+    }catch(error){if(active(e)&&request===eligibilitySeq){
+      if(!temporaryReadError(error)){eligibility.clear();eligibilityLoaded=false;}
+      eligibilityFailed=true;eligibilityReadAt=Date.now();
+    }}
     finally{clearTimeout(timer);if(active(e)&&request===eligibilitySeq){eligibilityBusy=false;refresh();notifyEligibility();if(refreshAgain)void loadEligibility();}}
   }
   function setLink(id,value){
