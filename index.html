@@ -25,7 +25,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="1200">
   <meta property="og:image:alt" content="헬스와 필라테스 화곡점 글자와 주황색 운동 심벌이 함께 있는 센터 로고">
-  <meta name="app-version" content="432">
+  <meta name="app-version" content="433">
   <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png?v=468131089e169951c9e69bd2da2438b9936a820229a0946a0780a358f6713fbe">
 
 
@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="member-workout-completion.css?v=a51d564c3be06b98d67f52f190908cd1061918be148e44d4afd7f2cbd9f996f9">
   <link rel="stylesheet" href="member-services.css?v=e50b1cfd611f4365ce8523f85265381d40184d41289a24ad9d6044cbb639b8ea">
   <link rel="stylesheet" href="payapp-checkout.css?v=7a410f54d15e26c9bdc495f0f1defe14c2f961845e2278a466b1dc8b68055f92">
-  <link rel="stylesheet" href="naver-login.css?v=f9987d8b9f1d7fdbcdb4cf387980afd43dfb8f984cf3dc06a0f14513ff5bca73">
+  <link rel="stylesheet" href="naver-login.css?v=a6f183ced624b94f2ae5e43749926b228873f4c0b1d3f6eec43363a995786ae3">
   <link rel="stylesheet" href="member-account.css?v=a270e7c7f093664bc5149dc8b1fbaf32d629795c2b26668a7aa58c2f6f2e154d">
   <link rel="stylesheet" href="center-member-access.css?v=2e55a4c6dc6794fd2ade5a186fef00c89b7bff8153c0249d9653eb6bd5ee0ba4">
   <link rel="stylesheet" href="center-memberships.css?v=9661715980532f4889a6bc0a4f76c6f577c070f0e9a554b9924f58ebda396dfe">
@@ -70,9 +70,17 @@
           <span class="member-sr-only">새로고침</span>
         </button>
       </div>
-      <h1>나에게 맞춘 운동,<br><span>쉽게 시작해요.</span></h1>
-      <p>운동 루틴 추천부터 기록까지 한곳에서</p>
+      <h1>내 운동 루틴과 회원권을<br><span>한눈에 확인하세요</span></h1>
     </header>
+    <div id="loginInstallArea" class="login-install-area" hidden>
+      <button id="loginInstallButton" type="button">
+        <img src="images/icon-192.png?v=468131089e169951c9e69bd2da2438b9936a820229a0946a0780a358f6713fbe" width="36" height="36" alt="">
+        <span data-install-label>센터 앱 설치하기</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M12 3v12m-5-5 5 5 5-5M3 16v4a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-4"/>
+        </svg>
+      </button>
+    </div>
     <div class="login-box">
       <h2 id="loginPanelHeading" class="login-panel-heading">로그인</h2>
       <div class="naver-login-entry">
@@ -175,9 +183,6 @@
       </button>
     </div>
     <footer class="login-footer">
-      <div id="loginInstallArea" class="login-install-area" hidden>
-        <button id="loginInstallButton" type="button">📲 홈 화면에 앱 설치</button>
-      </div>
       <a class="auth-text-link" href="./privacy.html">개인정보처리방침</a>
       <p class="login-security-note">
         이 앱은 보안성 검토를 마쳤으며, 회원 가입 시 전화번호 전체나 생년월일 등 민감한 개인정보는 수집하지 않습니다.
@@ -1502,7 +1507,7 @@
     </div>
   </dialog>
 
-  <script src="app-assets.js?v=30425f824ab21a1246800eba741543dabec4867a05dcabe793af0dab1715490b"></script>
+  <script src="app-assets.js?v=3585f50aef5142e3a1390f57ad78224c166cc7baa07a2433df58bdf15fdfaa87"></script>
   <script src="deferred-images.js?v=663181d66366be28299e333f15b39eff5f1f4d79844e3b2eb3b3131358e7e18a"></script>
   <script src="login-timing.js?v=bf62a9708baa815f23755757b4ba7a3c7bfe54d2d6a678bab613c169e4e4afe4"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
@@ -1531,7 +1536,7 @@
   <script src="app-usage.js?v=bcf55db434f4943e59d7de36f50a8ce9bba1e891df2104722e67db7c18f83b31"></script>
   <script src="center-memberships.js?v=f0ad31d73fbfdbb7b0eaef9111436a0dd5184d642c23e2dd10b522a970943e82"></script>
   <script src="center-attendance.js?v=a2589d778293148c0f58dd1e38dcb3d7372b589a253caa9aab0af08fb14959e0"></script>
-  <script src="script.js?v=67c924c9ba5e30911895607329efb79cdd5e04d8147f9c6e7a8f6a4b28920158"></script>
+  <script src="script.js?v=72b36e8813bac2a12c8318d76ce872c4ba8984766a6f6d20077e1d1ba685871f"></script>
   <script src="guest-demo.js?v=f46b459ae4dc9a3b1c3a5bb61cdd575ba0647bde4eb1b28606c511f947e4a906"></script>
 </body>
 

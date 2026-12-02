@@ -130,7 +130,7 @@
 
 #loginScreen[hidden] { display: none; }
 
-#loginScreen .login-welcome { padding: 0 8px; }
+#loginScreen .login-welcome { padding: 0 8px; margin-bottom: 16px; }
 
 #loginScreen .login-center-logo {
   display: block;
@@ -144,7 +144,7 @@
 #loginScreen .login-welcome h1 {
   margin: 0;
   color: var(--brand-navy);
-  font-size: clamp(28px, 7.8vw, 35px);
+  font-size: clamp(24px, 7.2vw, 32px);
   font-weight: 800;
   letter-spacing: -1.3px;
   line-height: 1.35;
@@ -152,15 +152,6 @@
 }
 
 #loginScreen .login-welcome h1 span { color: #ed650a; }
-
-#loginScreen .login-welcome > p {
-  margin: 12px 0 22px;
-  color: #667085;
-  font-size: 14px;
-  line-height: 1.6;
-  letter-spacing: -0.35px;
-  word-break: keep-all;
-}
 
 #loginScreen .login-box {
   box-sizing: border-box;
@@ -227,6 +218,9 @@
   padding: 12px;
   border-radius: 11px;
   font-size: 16px;
+  background: #fff;
+  color: var(--brand-navy);
+  border-color: var(--brand-navy);
 }
 
 #loginScreen #loginForm #showSignupButton {
@@ -314,22 +308,42 @@
 }
 
 #loginScreen .login-footer { margin-top: 23px; }
-#loginScreen .login-install-area { margin: 0 12px; }
+#loginScreen .login-install-area { margin: 0 0 10px; }
 
 #loginScreen #loginInstallButton {
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid #d5dde8;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 9px 16px;
+  border: 1px solid #14283e;
   border-radius: 12px;
-  background: #f0f3f7;
-  color: var(--brand-orange);
-  font-size: 17px;
-  box-shadow: 0 2px 0 #dce3ed;
+  background: #14283e;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+  line-height: 1.35;
+}
+
+#loginInstallButton img {
+  flex: none;
+  border-radius: 8px;
+  background: #fff;
+}
+
+#loginInstallButton svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-inline-start: auto;
+  color: #ff8a28;
 }
 
 #loginScreen #loginInstallButton:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 #dce3ed;
+  background: #0e2034;
 }
 
 #loginScreen .login-security-note {
@@ -395,7 +409,7 @@
 #loginScreen #loginButton { min-height: 42px; margin-top: 5px; padding-top: 9px; padding-bottom: 9px; }
 #loginScreen #loginForm #showSignupButton { min-height: 38px; margin-top: .85px; padding-top: 8px; padding-bottom: 8px; }
 
-/* 설치 버튼이 보일 때와 보이지 않을 때 모두 보안 안내까지의 여백을 30% 줄입니다. */
+/* 로그인 하단 안내 영역의 간격 */
 #loginScreen .login-footer { margin-top: 16.1px; }
 #loginScreen .login-security-note { margin-top: 9.1px; }
 

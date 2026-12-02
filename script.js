@@ -40,7 +40,6 @@ const installButton = document.getElementById("installButton");
 const memberInstallCard = document.getElementById("memberInstallCard");
 const loginInstallArea = document.getElementById("loginInstallArea");
 const loginInstallButton = document.getElementById("loginInstallButton");
-const loginInstallHelp = document.getElementById("loginInstallHelp");
 const installButtons = [installButton, loginInstallButton].filter(Boolean);
 const samsungInstallDialog = document.getElementById("samsungInstallDialog");
 const samsungInstallContent = document.getElementById("samsungInstallContent");
@@ -80,12 +79,12 @@ function syncInstallControls() {
 }
 
 if (isNaverApp && loginInstallButton) {
-  loginInstallButton.textContent = "홈 화면에 바로가기 안내";
-  if (loginInstallHelp) loginInstallHelp.textContent = "회원가입 전에도 홈 화면에 바로가기를 추가할 수 있어요.";
+  const label = loginInstallButton.querySelector("[data-install-label]") || loginInstallButton;
+  label.textContent = "홈 화면에 바로가기 추가하는 방법";
 } else if (isIos) {
   installButtons.forEach(button => {
     const label = button.querySelector("[data-install-label]") || button;
-    label.textContent = button === installButton ? "아이폰 홈 화면에 설치하기" : "📲 아이폰 설치 방법";
+    label.textContent = button === installButton ? "아이폰 홈 화면에 설치하기" : "아이폰 홈 화면에 추가하는 방법";
   });
 }
 syncInstallControls();
