@@ -247,7 +247,44 @@ window.addEventListener("appinstalled", () => {
 const loginScreen = document.querySelector("#loginScreen");
 const appScreen = document.querySelector("#appScreen");
 const adminScreen = document.querySelector("#adminScreen");
-appScreen.classList.toggle("samsung-installed", isSamsungInternet && isStandalone);
+
+// 기기 버튼 영역이 이미 제외되어 있으면 추가 여백 없이 표시합니다.
+if (isSamsungInternet && isStandalone) {
+  const lift = document.getElementById("memberNavLift");
+  const storageKey = "center:samsung:raise-member-tabs";
+  const viewport = window.visualViewport;
+  document.getElementById("memberNavLiftOption").hidden = false;
+  try {
+    lift.checked = localStorage.getItem(storageKey) === "1";
+  } catch {
+    // 저장소 사용이 제한된 경우에도 현재 화면에서 조절할 수 있습니다.
+  }
+
+  function syncMemberNavClearance() {
+    // 확대나 화면 키보드로 줄어든 높이는 탐색 버튼 영역에서 제외합니다.
+    const gap = viewport?.scale === 1
+      ? Math.round(window.innerHeight - viewport.offsetTop - viewport.height)
+      : 0;
+    const overlap = gap > 0 && gap <= 80 ? gap : 0;
+    const clearance = lift.checked ? Math.max(56, overlap) : overlap;
+    appScreen.style.setProperty("--member-nav-clearance", clearance + "px");
+  }
+
+  lift.addEventListener("change", () => {
+    syncMemberNavClearance();
+    try {
+      localStorage.setItem(storageKey, lift.checked ? "1" : "0");
+    } catch {
+      // 현재 실행 중인 앱에는 선택한 위치를 유지합니다.
+    }
+  });
+  viewport?.addEventListener("resize", syncMemberNavClearance);
+  viewport?.addEventListener("scroll", syncMemberNavClearance);
+  window.addEventListener("resize", syncMemberNavClearance);
+  window.addEventListener("pageshow", syncMemberNavClearance);
+  syncMemberNavClearance();
+}
+
 // 회원 화면 하단 탭
 // 센터 커뮤니티 기본 페이지: "news" = 센터 소식, "inquiry" = 문의하기
 const DEFAULT_COMMUNITY_MENU = "news";
@@ -11758,7 +11795,8 @@ initializeLogin();
 
   const observer = new MutationObserver(syncVisibility);
   observer.observe(app, { attributes: true, attributeFilter: ["hidden"] });
-  if (nav && window.ResizeObserver) new window.ResizeObserver(positionWidget).observe(nav);
+  // 하단 여백만 달라져도 타이머가 네 번째 탭을 덮지 않도록 전체 높이를 관찰합니다.
+  if (nav && window.ResizeObserver) new window.ResizeObserver(positionWidget).observe(nav, { box: "border-box" });
   window.addEventListener("resize", positionWidget);
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", positionWidget);

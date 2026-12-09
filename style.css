@@ -894,13 +894,8 @@ button.routine-request-button:focus-visible { outline: 3px solid #ffb36e; outlin
 
 /* 회원 화면 하단 탭 공간 확보 */
 #appScreen {
-  --member-nav-inset: env(safe-area-inset-bottom, 0px);
+  --member-nav-inset: max(env(safe-area-inset-bottom, 0px), var(--member-nav-clearance, 0px));
   padding-bottom: calc(110px + var(--member-nav-inset));
-}
-
-/* 삼성 인터넷 설치 앱은 기기 탐색 버튼이 화면을 덮어도 하단 여백을 0으로 보고할 수 있습니다. */
-#appScreen.samsung-installed {
-  --member-nav-inset: max(56px, env(safe-area-inset-bottom, 0px));
 }
 
 /* 회원용 하단 탭 */
@@ -4306,6 +4301,44 @@ body.camera-open {
   width: 220px;
   max-width: calc(100vw - 40px);
 }
+
+#memberNavLiftOption {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--brand-navy);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#memberNavLift {
+  appearance: none;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 20px;
+  margin: 0 0 0 auto;
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: #788494;
+  cursor: pointer;
+}
+
+#memberNavLift::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+#memberNavLift:checked { background: var(--brand-orange); }
+#memberNavLift:checked::before { transform: translateX(14px); }
+#memberNavLift:focus-visible { outline: 2px solid var(--brand-navy); outline-offset: 2px; }
 
 #memberAccountEmail {
   margin: 13px 12px 10px;

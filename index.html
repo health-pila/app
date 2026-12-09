@@ -25,11 +25,11 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="1200">
   <meta property="og:image:alt" content="헬스와 필라테스 화곡점 글자와 주황색 운동 심벌이 함께 있는 센터 로고">
-  <meta name="app-version" content="435">
+  <meta name="app-version" content="436">
   <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png?v=468131089e169951c9e69bd2da2438b9936a820229a0946a0780a358f6713fbe">
 
 
-  <link rel="stylesheet" href="style.css?v=c081c81785ea2723bcb24ca2f0f0d6ed7470ae926835ebe891b440b248684f7b">
+  <link rel="stylesheet" href="style.css?v=abead9db470dc0a5362752d4bd73336cf1c85e4598838ba764fab660bd48f4e6">
   <script src="pull-to-refresh-guard.js?v=589f4dc678016b6b9c0179220c23481e552204c5ad1ca69e36e58ed441790f8b" defer></script>
   <script src="input-scroll-guard.js?v=25bedcfb010f756c9f3d6ebb170e82ec0bbda9ef0c97278f80483b179d53627c" defer></script>
   <link rel="stylesheet" href="cardio-programs.css?v=a1e4388c1ded5e14eff44422eb03cc686cf9e0f08a6a03ef177b569dc8a3e1da">
@@ -227,6 +227,11 @@
             <button id="memberInfoButton" type="button" aria-haspopup="dialog" aria-controls="memberAccountDialog">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg><span>내 정보</span>
             </button>
+            <label id="memberNavLiftOption" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 14V3m-5 5 5-5 5 5M3 17h18v4H3z"/></svg>
+              하단 메뉴 올리기
+              <input type="checkbox" id="memberNavLift" role="switch" autocomplete="off">
+            </label>
             <button id="memberSecurityButton" type="button" aria-haspopup="dialog" aria-controls="memberAccountDialog">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span>앱 보안 안내</span>
             </button>
@@ -1521,7 +1526,7 @@
     </div>
   </dialog>
 
-  <script src="app-assets.js?v=68f69ed4ba19e4ae4fd3a3ad70e6338707e3cf5d9983c242d1c0540dc23dbb57"></script>
+  <script src="app-assets.js?v=456da892b82e1a0846862e8117886e59711c5549c6b81a632005a36220fd41e5"></script>
   <script src="deferred-images.js?v=663181d66366be28299e333f15b39eff5f1f4d79844e3b2eb3b3131358e7e18a"></script>
   <script src="login-timing.js?v=bf62a9708baa815f23755757b4ba7a3c7bfe54d2d6a678bab613c169e4e4afe4"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
@@ -1550,7 +1555,7 @@
   <script src="app-usage.js?v=bcf55db434f4943e59d7de36f50a8ce9bba1e891df2104722e67db7c18f83b31"></script>
   <script src="center-memberships.js?v=f0ad31d73fbfdbb7b0eaef9111436a0dd5184d642c23e2dd10b522a970943e82"></script>
   <script src="center-attendance.js?v=c31b880d08f4d6354b2a38d91d67ac9c432fe5eefbd0b430e61afb812fc8f676"></script>
-  <script src="script.js?v=05e1a8514cd0a63cf7b76ff45da40283dcca66d64e23d11ccf2ba998e3c3a482"></script>
+  <script src="script.js?v=1a3480657709dd4e8cb8c5139e0f176a92fbf14e26177612dfe20373d72d99e6"></script>
   <script src="guest-demo.js?v=f46b459ae4dc9a3b1c3a5bb61cdd575ba0647bde4eb1b28606c511f947e4a906"></script>
 </body>
 
