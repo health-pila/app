@@ -247,6 +247,7 @@ window.addEventListener("appinstalled", () => {
 const loginScreen = document.querySelector("#loginScreen");
 const appScreen = document.querySelector("#appScreen");
 const adminScreen = document.querySelector("#adminScreen");
+appScreen.classList.toggle("samsung-installed", isSamsungInternet && isStandalone);
 // 회원 화면 하단 탭
 // 센터 커뮤니티 기본 페이지: "news" = 센터 소식, "inquiry" = 문의하기
 const DEFAULT_COMMUNITY_MENU = "news";

@@ -894,7 +894,13 @@ button.routine-request-button:focus-visible { outline: 3px solid #ffb36e; outlin
 
 /* 회원 화면 하단 탭 공간 확보 */
 #appScreen {
-  padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  --member-nav-inset: env(safe-area-inset-bottom, 0px);
+  padding-bottom: calc(110px + var(--member-nav-inset));
+}
+
+/* 삼성 인터넷 설치 앱은 기기 탐색 버튼이 화면을 덮어도 하단 여백을 0으로 보고할 수 있습니다. */
+#appScreen.samsung-installed {
+  --member-nav-inset: max(56px, env(safe-area-inset-bottom, 0px));
 }
 
 /* 회원용 하단 탭 */
@@ -911,7 +917,7 @@ button.routine-request-button:focus-visible { outline: 3px solid #ffb36e; outlin
   width: 100%;
   max-width: 430px;
   padding:
-    8px 8px calc(8px + env(safe-area-inset-bottom));
+    8px 8px calc(8px + var(--member-nav-inset));
 
   background-color: rgba(255, 255, 255, 0.96);
   border-top: 1px solid var(--brand-border);
@@ -4016,7 +4022,7 @@ body.camera-open {
   position: fixed;
   z-index: 510;
   right: max(16px, calc((100% - 398px) / 2));
-  bottom: var(--rest-timer-bottom, calc(79px + env(safe-area-inset-bottom)));
+  bottom: var(--rest-timer-bottom, calc(79px + var(--member-nav-inset)));
   display: grid;
   justify-items: end;
   gap: 10px;
@@ -4182,7 +4188,7 @@ body.camera-open {
 
 /* v50: 회원 화면을 제목 · 운동 패턴 · 안내 · 신청 영역으로 구분합니다. */
 #appScreen {
-  padding: 0 0 calc(78px + env(safe-area-inset-bottom));
+  padding: 0 0 calc(78px + var(--member-nav-inset));
   background: #eef1f5;
 }
 
@@ -4665,7 +4671,7 @@ body.camera-open {
 
 #appScreen .member-bottom-nav {
   gap: 6px;
-  padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+  padding: 4px 8px calc(4px + var(--member-nav-inset));
   background: #fff;
   border-color: #e4e8ef;
   box-shadow: 0 -4px 16px rgba(23, 35, 62, 0.06);
