@@ -8376,14 +8376,14 @@ function syncMemberRoutineTutorial(state) {
   }
   memberRoutineComponents.classList.add("is-tutorial");
   memberRoutineComponents.dataset.tutorial = "true";
-  memberRoutineComponents.setAttribute("aria-label", "대표 루틴");
+  memberRoutineComponents.setAttribute("aria-label", window.MemberRoutineTutorial.title);
   memberRoutineComponents.hidden = false;
   // 접수 후에는 같은 카드를 유지하고 기존 신청 내용 수정 버튼만 표시합니다.
   memberRoutineApplication.hidden = state.pending;
   memberTabPanels.routine.classList.toggle("is-unrequested", !state.pending);
   memberAssignedRoutineLabel.hidden = true;
   memberWorkoutTitle.classList.remove("is-personalized");
-  memberWorkoutTitle.textContent = "대표 루틴";
+  memberWorkoutTitle.textContent = window.MemberRoutineTutorial.title;
   memberRoutinePlaceholder.hidden = true;
   memberOneDayPtEntry.hidden = true;
   memberRoutineDisplayedUserId = state.userId;

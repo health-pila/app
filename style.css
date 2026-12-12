@@ -4480,10 +4480,15 @@ body.camera-open {
 .member-routine-application {
   min-width: 0;
   margin: 0 14px 16px;
-  padding: 20px;
-  border: 1px solid #dfe5ed;
+  /* 테두리가 두꺼워진 만큼 안쪽 여백을 줄여 기존 카드와 버튼 크기를 유지합니다. */
+  padding: 18px;
+  border: 3px solid transparent;
   border-radius: 22px;
-  background: #fff;
+  background: linear-gradient(white, white) padding-box,
+    linear-gradient(126deg, #a95c52 0%, #df9b88 14%, #ffdbc0 25%, #ce8574 40%,
+      #b76e66 54%, #efb699 72%, #ffdbbf 80%, #be766a 98%) border-box;
+  box-shadow: 0 2px 4px rgba(113, 51, 40, 0.15), 0 8px 15px -4px rgba(154, 76, 61, 0.32),
+    inset 0 0 0 1px #fff5ef;
   color: var(--brand-navy);
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -4550,7 +4555,7 @@ body.camera-open {
 .is-unrequested .member-workout-heading { justify-content: flex-start; gap: 8px; margin-bottom: 6px; }
 .is-unrequested .member-workout-heading h3 { padding: 0; font-size: 16px; line-height: 1.6; word-break: keep-all; }
 @media (max-width: 360px) {
-  .member-routine-application { margin-right: 10px; margin-left: 10px; padding: 18px; }
+  .member-routine-application { margin-right: 10px; margin-left: 10px; padding: 16px; }
   .member-routine-application-details { gap: 12px; }
   .member-routine-plan-art { flex-basis:64px; width:64px; height:64px; border-radius:16px; }
   .member-routine-plan-icon { width:62px; height:62px; }
@@ -5570,8 +5575,27 @@ textarea.routine-weight-cell {
   border-radius: 16px;
 }
 
-/* 회원 루틴의 운동 카드 사이 간격: 12px에서 30% 확대합니다. */
-#appScreen #memberRoutineComponents .routine-component-card { margin-bottom: 15.6px; }
+/* 같은 루틴 안에서 연속하는 운동 카드 사이에만 순서를 표시합니다. */
+#appScreen #memberRoutineComponents .routine-component-card {
+  --routine-card-gap: 15.6px;
+  margin-bottom: var(--routine-card-gap);
+}
+#memberRoutineComponents .routine-pattern-panel > .routine-component-card + .routine-component-card {
+  position: relative;
+}
+#memberRoutineComponents .routine-pattern-panel > .routine-component-card + .routine-component-card::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  top: calc(-1px - var(--routine-card-gap) / 2);
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--brand-orange);
+  border-bottom: 2px solid var(--brand-orange);
+  transform: translate(-50%, calc(-50% - 2.5px)) rotate(45deg);
+}
 
 /* 기존 35.64px의 85%. 글자 크기와 색은 유지합니다. */
 :is(#appScreen #memberRoutineComponents, #guestDemoRoutineCards) .routine-component-actions > button {

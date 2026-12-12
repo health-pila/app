@@ -223,15 +223,21 @@
   font-size: 16.94px;
   line-height: 1.5;
 }
-.cardio-program-steps { margin: 0; padding: 0; list-style: none; }
+.cardio-program-steps {
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: #edf1f6;
+  list-style: none;
+}
 .cardio-program-step {
   display: grid;
   grid-template-columns: 23px 1fr auto;
   gap: 8px;
   align-items: start;
   padding: 10px 0;
-  border-top: 1px solid #e0e6ee;
 }
+.cardio-program-step + .cardio-program-step { border-top: 1px solid #d3dce7; }
 .cardio-step-number {
   display: grid;
   place-items: center;
@@ -239,7 +245,7 @@
   height: 21px;
   border-radius: 50%;
   background: #fff2e7;
-  color: #ce570a;
+  color: #a94200;
   font-size: 16.94px;
 }
 .cardio-step-description { min-width: 0; }
@@ -251,7 +257,7 @@
 }
 .cardio-step-description p {
   margin: 4px 0 0;
-  color: #566273;
+  color: #293954;
   font-size: 16.94px;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -263,10 +269,7 @@
   white-space: nowrap;
 }
 .cardio-program-guidance {
-  margin: 6px 0 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #edf1f6;
+  margin: 12px 0 0;
   color: #697586;
   font-size: 16.94px;
   line-height: 1.6;
