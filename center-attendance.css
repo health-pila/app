@@ -1,16 +1,104 @@
-.routine-attendance-greeting {
-  margin: 0 var(--member-page-gutter-right, 11px) 10px var(--member-page-gutter, 8px);
-  padding: 9px 6px;
-  color: var(--brand-navy);
-  background: #fff3e6;
-  border-radius: 12px;
-  text-align: center;
-  font-size: clamp(15px, 4.4vw, 17px);
-  font-weight: 700;
-  line-height: 1.45;
+/* 루틴 받기 카드와 같은 로즈골드 테두리. 본문은 제목 글자 크기의 80%. */
+.attendance-welcome {
+  box-sizing: border-box;
+  width: min(396px, 100vw - 32px);
+  max-width: calc(100% - 24px);
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - max(20px, env(safe-area-inset-top)) - max(20px, env(safe-area-inset-bottom)));
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 12px clamp(16px, 5vw, 22px) 19px;
+  border: 3px solid transparent;
+  border-radius: 22px;
+  background: linear-gradient(white, white) padding-box,
+    linear-gradient(126deg, #a95c52 0%, #df9b88 14%, #ffdbc0 25%, #ce8574 40%,
+      #b76e66 54%, #efb699 72%, #ffdbbf 80%, #be766a 98%) border-box;
+  box-shadow: 0 2px 4px #71332826, 0 8px 15px -4px #9a4c3d52,
+    inset 0 0 0 1px #fff5ef, 0 20px 52px -22px #12203d66;
+  font-family: inherit;
+  color: var(--brand-navy, #17233e);
+  font-size: clamp(20px, 5.65vw, 23px);
   word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: left;
+  -webkit-text-size-adjust: 100%;
 }
-#routineTabPanel:has(> #memberAssignedRoutinePanel[hidden]) > .routine-attendance-greeting { display: none; }
+.attendance-welcome::backdrop { background: rgb(15 27 48 / 53%); }
+html:has(.attendance-welcome[open]) { overflow: hidden; }
+.attendance-welcome-top, .attendance-welcome-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.attendance-welcome-top { margin: 0 -7px 10px 0; }
+.attendance-welcome button {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.attendance-welcome-x {
+  display: grid;
+  place-items: center;
+  color: #435168;
+  background: #f4f6f9;
+  width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+}
+.attendance-welcome button:focus-visible { outline: 3px solid #38578a; outline-offset: 3px; }
+.attendance-welcome button:active { filter: brightness(.94); }
+.attendance-welcome-main h2:focus { outline: none; }
+.attendance-welcome-main h2 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1em;
+  line-height: 1.43;
+  letter-spacing: -.045em;
+  color: inherit;
+  text-wrap: balance;
+}
+.attendance-welcome-main strong { color: #e85b00; font-weight: inherit; }
+.attendance-welcome-art { flex: none; width: 28%; max-width: 94px; height: auto; }
+.attendance-welcome [data-symbol] { display: none; }
+.attendance-welcome[data-kind="member"] [data-symbol="member"],
+.attendance-welcome[data-kind="waiting"] [data-symbol="waiting"],
+.attendance-welcome[data-kind="login"] [data-symbol="login"] { display: inline; }
+#attendanceWelcomeNote {
+  margin: 14px 0 21px;
+  font-size: .8em;
+  line-height: 1.55;
+  letter-spacing: -.03em;
+  font-weight: 600;
+  color: #42516a;
+  text-wrap: balance;
+}
+.attendance-welcome-close {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 12px;
+  color: white;
+  background: var(--brand-orange, #f56a00);
+  box-shadow: 0 5px 13px #f56a0029;
+  font-size: 17px;
+  font-weight: 800;
+}
+@media(max-width: 349px) {
+  .attendance-welcome { width: calc(100vw - 24px); padding-inline: 14px; }
+  .attendance-welcome-art { width: 23%; }
+}
+@media(max-height: 420px) {
+  .attendance-welcome { padding-block: 6px 12px; }
+  .attendance-welcome-top { margin-bottom: 3px; }
+  .attendance-welcome-art { max-width: 70px; }
+  #attendanceWelcomeNote { margin: 8px 0 12px; }
+}
 .center-attendance-meta { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; margin-top:7px; padding-top:7px; border-top:1px solid #e1e7ef; }
 .center-attendance-count { margin:0; color:#15243e; font-size:12px; font-weight:800; }
 .center-attendance-legend { display:flex; align-items:center; gap:8px; margin-left:auto; color:#69778e; font-size:12px; }

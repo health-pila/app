@@ -25,7 +25,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="1200">
   <meta property="og:image:alt" content="헬스와 필라테스 화곡점 글자와 주황색 운동 심벌이 함께 있는 센터 로고">
-  <meta name="app-version" content="442">
+  <meta name="app-version" content="444">
   <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png?v=468131089e169951c9e69bd2da2438b9936a820229a0946a0780a358f6713fbe">
 
 
@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="center-member-access.css?v=2e55a4c6dc6794fd2ade5a186fef00c89b7bff8153c0249d9653eb6bd5ee0ba4">
   <link rel="stylesheet" href="center-memberships.css?v=9661715980532f4889a6bc0a4f76c6f577c070f0e9a554b9924f58ebda396dfe">
   <link rel="stylesheet" href="payment-fulfillment.css?v=8bd9c9fce26ec274e75f9a3b81f431a626ca697c1d3bb686141877a47e50a313">
-  <link rel="stylesheet" href="center-attendance.css?v=2fa5082f117669fbf89d1f4a772b13ddad66f9fa21716b6a188820cfa1d7fab0">
+  <link rel="stylesheet" href="center-attendance.css?v=093311f98e0bbcf2d6c8ebc085756d1729128ff26c95ac4f325b35136c4beb9c">
   <link rel="stylesheet" href="login-timing.css?v=e8b1744717916e861235f4dc5f5228a6be9cc312735cd812b19c67b38a79f884">
   <link rel="stylesheet" href="pilates-guide.css?v=69583f38a234c4617e93433d4079d889a6ce62295ad490254c8e7f068906713a">
   <script src="pilates-guide.js?v=93cc1e287a5e95fddf038369838d07ed2157f6135435677ad154b11df0d33bd0" defer></script>
@@ -244,7 +244,6 @@
       <header class="member-routine-hero">
         <h2 id="memberRoutinePageHeading">나에게 맞춘 운동 루틴</h2>
       </header>
-      <p id="routineAttendanceGreeting" class="routine-attendance-greeting" role="status" hidden></p>
 
       <div class="member-routine-menu" role="tablist" aria-label="운동 구성 메뉴">
         <button id="memberAssignedRoutineMenuButton" class="member-routine-menu-button is-active" type="button"
@@ -1398,6 +1397,47 @@
     <a id="stretchingYouTubeLink" class="stretching-youtube-link" target="_blank" rel="noopener noreferrer">YouTube에서 보기 ↗</a>
   </dialog>
 
+  <dialog id="attendanceWelcome" class="attendance-welcome" aria-labelledby="attendanceWelcomeTitle" aria-describedby="attendanceWelcomeNote">
+    <div class="attendance-welcome-top">
+      <span id="attendanceWelcomeBadge" class="member-routine-free-badge"></span>
+      <button type="button" class="attendance-welcome-x" aria-label="안내 닫기" data-welcome-close>
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.3"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="attendance-welcome-main">
+      <h2 id="attendanceWelcomeTitle" tabindex="-1" autofocus></h2>
+      <svg class="attendance-welcome-art" viewBox="0 0 104 100" fill="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="awPage" x1="0" y1="0" x2="0.8" y2="1">
+            <stop stop-color="#ffb345"/><stop offset="1" stop-color="#fa6309"/>
+          </linearGradient>
+        </defs>
+        <path fill="#fff2e2" d="M14 30C29 2 66 1 84 21s18 51-4 65C55 104 3 92 6 54q1-12 8-24"/>
+        <path fill="#ffad36" d="M85 3q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10M9 64q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8"/>
+        <g transform="rotate(-9 49 49)">
+          <rect x="18" y="24" width="63" height="60" rx="11" fill="#edc0a6"/>
+          <rect x="18" y="20" width="63" height="60" rx="11" fill="url(#awPage)"/>
+          <path d="M21 39h57v30a8 8 0 0 1-8 8H29a8 8 0 0 1-8-8Z" fill="white"/>
+          <path stroke="#24395c" stroke-width="6" stroke-linecap="round" d="M34 16v11m30-11v11"/>
+          <path stroke="#ffcf9a" stroke-width="6.5" stroke-linecap="round" d="M33 50h2m11 0h2m11 0h2M33 63h2m11 0h2"/>
+          <path stroke="#f67809" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" d="m41 62 4 4 7-8"/>
+        </g>
+        <circle cx="75" cy="71" r="21" stroke="#fff" stroke-width="3.5" fill="#1b3253"/>
+        <g stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+          <path data-symbol="member" d="m65 71 7 7 13-15"/>
+          <path data-symbol="waiting" d="M75 60v12l7 4"/>
+          <g data-symbol="login">
+            <path d="M69 69v-4a6 6 0 0 1 12 0v4" stroke-width="3"/>
+            <rect x="65" y="68" width="20" height="14" rx="4" fill="#fff" stroke="none"/>
+            <path d="M75 73v4" stroke="#1b3253" stroke-width="3"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <p id="attendanceWelcomeNote"></p>
+    <button type="button" class="attendance-welcome-close" data-welcome-close>닫기</button>
+  </dialog>
+
   <dialog id="paymentAppliedDialog" class="payment-applied-dialog" aria-labelledby="paymentAppliedTitle" aria-describedby="paymentAppliedCopy">
     <div class="payment-applied-top"><span class="payment-applied-check" aria-hidden="true">✓</span><button id="paymentAppliedClose" type="button" aria-label="상품 적용 알림 나중에 확인">닫기</button></div>
     <h2 id="paymentAppliedTitle">상품 적용 완료</h2>
@@ -1528,7 +1568,7 @@
     </div>
   </dialog>
 
-  <script src="app-assets.js?v=04bb72813d6c4431304e5056d160d9dfbdd14206f1f01a4ec4b59e806bddc12f"></script>
+  <script src="app-assets.js?v=8a3cf06826d8f156440a70023333b572d5c7d476b877167a41523dd7fe92a4db"></script>
   <script src="deferred-images.js?v=663181d66366be28299e333f15b39eff5f1f4d79844e3b2eb3b3131358e7e18a"></script>
   <script src="login-timing.js?v=bf62a9708baa815f23755757b4ba7a3c7bfe54d2d6a678bab613c169e4e4afe4"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
@@ -1556,8 +1596,8 @@
   <script src="center-member-access.js?v=f4640aadf074556cab1c2f31bb1e8ccfda01f227e5369faad50bdb9fdcba055a"></script>
   <script src="app-usage.js?v=bcf55db434f4943e59d7de36f50a8ce9bba1e891df2104722e67db7c18f83b31"></script>
   <script src="center-memberships.js?v=f0ad31d73fbfdbb7b0eaef9111436a0dd5184d642c23e2dd10b522a970943e82"></script>
-  <script src="center-attendance.js?v=74da9b1a830885d86fe81dab91530ada2c70f69d42cfd8aaae0aefa4855ecfcc"></script>
-  <script src="script.js?v=7ef63b4b53452e84b3a0b3138f5dd943ea1751b313c2d1144df09b9d466a9abd"></script>
+  <script src="center-attendance.js?v=02c5d34b1975e639d6d7447c77ff1ba0872264b9c3cdb95ec1503c8fe61f675e"></script>
+  <script src="script.js?v=4a90188de51eba8027ea5f6fe9239644abe0d79d2b41fbe5a379ac7ba9e50b8d"></script>
   <script src="guest-demo.js?v=f46b459ae4dc9a3b1c3a5bb61cdd575ba0647bde4eb1b28606c511f947e4a906"></script>
 </body>
 

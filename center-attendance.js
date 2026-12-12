@@ -26,33 +26,156 @@
   const monthOf = day => day.slice(0, 7) + "-01";
   function activeMonth() {
     if (role !== "member" || !userId || !client || $("appScreen")?.hidden !== false ||
-        document.visibilityState === "hidden") return "";
-    if ($("routineTabPanel")?.hidden === false) return monthOf(koreanDate(Date.now()));
+        backgrounded || document.visibilityState === "hidden") return "";
+    // 복귀 시 이전 달 달력이나 다른 탭에서도 현재 월을 먼저 확인합니다.
+    if (noticeCheck || $("routineTabPanel")?.hidden === false) return monthOf(todayInSeoul());
     return $("workoutLogTabPanel")?.hidden === false ? view.key : "";
   }
   // 동기화 중이거나 자동 수집이 멈춰 있어도 달력에서 확인된 출석일은 유효합니다.
   function calendarDays(data) {
     return data?.month_state === "ready" || data?.month_state === "syncing" ? data.attendance_days : 0;
   }
-  function greeting(data, today) {
-    const days = calendarDays(data);
-    if (!days || !data.is_linked || data.entries.some(entry => entry.date > today)) return "";
-    if (!data.entries.some(entry => entry.date === today)) {
-      return days === 1 ? "🔥 이번 달 첫 운동을 기록했어요!" : `🔥 이번 달 ${days}일 운동했어요!`;
-    }
-    if (days === 1) return "🔥 이번 달 첫 운동, 반가워요!";
-    if (days === 2) return "🔥 이번 달 두 번째 운동이에요!";
-    return `🔥 이번 달 ${days >= 8 ? "벌써 " : ""}${days}번째 운동이에요!`;
+  // 마지막으로 보여 준 상태만 이 실행 창의 메모리에 둡니다. 계정 변경 시 모두 지웁니다.
+  const welcome = $("attendanceWelcome");
+  let noticeCheck = false, retryNotice = false, queuedNotice = null, shownNotice = null;
+  let backgrounded = document.visibilityState === "hidden";
+  const todayInSeoul = () => koreanDate(Date.now());
+
+  function resetNotice() {
+    noticeCheck = retryNotice = false;
+    queuedNotice = shownNotice = null;
+    if (welcome.open) welcome.close();
+    text($("attendanceWelcomeTitle"), "");
+    text($("attendanceWelcomeNote"), "");
+    text($("attendanceWelcomeBadge"), "");
   }
-  function renderGreeting() {
+  function signedOut(launch) {
+    resetNotice();
+    role = "guest";
+    if (launch) checkLoginNotice();
+    else shownNotice = { day: todayInSeoul() };
+  }
+  function checkLoginNotice() {
+    const day = todayInSeoul();
+    if (role !== "guest" || $("loginScreen").hidden || shownNotice?.day === day) return;
+    queuedNotice = { day, kind: "login", badge: "회원 안내",
+      title: "로그인 후\n이용할 수 있어요", note: "출석 기록 · 운동 루틴 확인 / 홀딩 신청" };
+    presentNotice();
+  }
+  function memberNotice(data, day) {
+    if (!data.is_linked || data.month_state === "not_linked") {
+      return { day, kind: "waiting", badge: "센터 출석",
+        title: "센터에서 출석 기록 기능을 연결하는 중입니다.",
+        note: "10분 ~ 1시간 후 쯤 기록이 연동됩니다." };
+    }
+    if (!["syncing", "ready"].includes(data.month_state) ||
+        data.entries.some(entry => entry.date > day)) return null;
+
+    const days = calendarDays(data);
+    const today = data.entries.some(entry => entry.date === day);
+    let title;
+    if (!days) title = "🔥 이번 달도\n함께 운동해요!";
+    else if (!today) title = days === 1 ? "🔥 이번 달 첫 운동을\n기록했어요!" : `🔥 이번 달\n${days}일 운동했어요!`;
+    else if (days === 1) title = "🔥 이번 달 첫 운동,\n반가워요!";
+    else if (days === 2) title = "🔥 이번 달\n두 번째 운동이에요!";
+    else title = `🔥 이번 달${days >= 8 ? " 벌써" : ""}\n${days}번째 운동이에요!`;
+
+    // 하루에 두 번 입장해도 운동 일수는 한 번만 세고, 새 입장 여부는 각각 비교합니다.
+    const visits = new Map();
+    for (const entry of data.entries) {
+      const time = Date.parse(entry.entered_at);
+      visits.set(time, (visits.get(time) || 0) + 1);
+    }
+    return { day, kind: "member", visits, badge: Number(day.slice(5, 7)) + "월 출석",
+      title, note: "참고로, 저희 센터 회원님들의 평균 출석은 월 6회!" };
+  }
+  function acceptNoticeData(data) {
+    const day = todayInSeoul();
+    if (role !== "member" || data.month_start !== monthOf(day) || backgrounded ||
+        (!noticeCheck && !retryNotice && !queuedNotice && !welcome.open)) return;
+    noticeCheck = retryNotice = false;
+    const next = memberNotice(data, day);
+    if (!next) { queuedNotice = null; return; }
+    const added = next.visits && Array.from(next.visits).some(([t, n]) =>
+      n > (shownNotice?.visits?.get(t) || 0));
+    if (!welcome.open && shownNotice?.day === day && !added) {
+      queuedNotice = null;
+      return;
+    }
+    queuedNotice = next;
+    presentNotice();
+  }
+  function presentNotice() {
+    const next = queuedNotice;
+    if (!next || backgrounded || document.visibilityState === "hidden" || next.day !== todayInSeoul()) return;
+    if (next.kind === "login" ? role !== "guest" || $("loginScreen").hidden :
+        role !== "member" || $("appScreen").hidden) return;
+    if (document.querySelector("dialog[open]:not(#attendanceWelcome), #workoutCameraModal:not([hidden])")) return;
+    if (!welcome.open && document.activeElement?.matches("input, textarea, [contenteditable=true]")) return;
+    const title = $("attendanceWelcomeTitle");
+    welcome.dataset.kind = next.kind;
+    text($("attendanceWelcomeBadge"), next.badge);
+    title.replaceChildren();
+    const [first, second] = next.title.split("\n");
+    title.append(first);
+    if (second) {
+      const prefix = second.match(/^(?:\d+번째|\d+일|두 번째)/)?.[0];
+      title.append(document.createElement("br"));
+      if (prefix) {
+        const value = document.createElement("strong");
+        value.textContent = prefix;
+        title.append(value, second.slice(prefix.length));
+      } else title.append(second);
+    }
+    text($("attendanceWelcomeNote"), next.note);
+    if (!welcome.open) welcome.showModal();
+    shownNotice = next;
+    queuedNotice = null;
+  }
+  welcome.querySelectorAll("[data-welcome-close]").forEach(button => {
+    button.addEventListener("click", () => welcome.close());
+  });
+  welcome.addEventListener("click", event => {
+    if (event.target !== welcome) return;
+    const r = welcome.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)
+      welcome.close();
+  });
+  // 문의 작성·결제·카메라 같은 기존 작업을 덮지 않습니다.
+  const presentAfterAction = () => { if (queuedNotice) setTimeout(presentNotice, 0); };
+  document.addEventListener("close", presentAfterAction, true);
+  document.addEventListener("focusout", presentAfterAction);
+  new MutationObserver(presentAfterAction).observe($("workoutCameraModal"), { attributes: true, attributeFilter: ["hidden"] });
+
+  function enterBackground() {
+    backgrounded = true;
     clearTimeout(homeTimer);
-    const line = $("routineAttendanceGreeting");
-    if (!line) return;
+    queuedNotice = null;
+    if (loadingMonth) {
+      monthRequest++; monthAbort?.abort(); monthAbort = null; loadingMonth = "";
+    }
+  }
+  function returnToApp() {
+    if (!backgrounded || document.visibilityState === "hidden") return;
+    backgrounded = false;
+    if (role === "guest") { checkLoginNotice(); return; }
+    if (role !== "member") return;
+    noticeCheck = true;
+    expireMonths();
+    syncActiveMonth();
+    void window.CenterMemberships?.load();
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") enterBackground();
+    else returnToApp();
+  });
+  window.addEventListener("pagehide", enterBackground);
+  window.addEventListener("pageshow", returnToApp);
+
+  function scheduleMonthCheck() {
+    clearTimeout(homeTimer);
     const now = Date.now(), today = koreanDate(now), key = monthOf(today);
     const data = monthCache.get(key)?.data;
-    const message = role === "member" ? greeting(data, today) : "";
-    text(line, message);
-    line.hidden = !message;
     if ($("routineTabPanel")?.hidden !== false || activeMonth() !== key) return;
     // 오늘 입장이 아직 동기화되지 않았다면 화면이 열려 있을 때만 저장된 출석을 재확인합니다.
     const untilTomorrow = Date.parse(today + "T00:00:00+09:00") + 86400000 - now + 100;
@@ -65,7 +188,44 @@
     return role === "admin" && userId && client && sessionEpoch === epoch && adminRequest === request &&
       selectedMember === member && $("adminMemberSelect")?.value === member && !$("adminScreen")?.hidden;
   }
+  // 실시간 신호는 화면을 다시 읽는 계기일 뿐입니다. 출석은 본인 조회로만 확인합니다.
+  let attendanceRoom = null, refreshTimer = 0, signalRevision = 0;
+  function stopAttendanceSignals() {
+    clearTimeout(refreshTimer);
+    const old = attendanceRoom, connection = client;
+    attendanceRoom = null;
+    if (old) {
+      try { void Promise.resolve(connection?.removeChannel?.(old)).catch(() => {}); } catch {}
+    }
+  }
+  function expireMonths() {
+    signalRevision++;
+    for (const entry of monthCache.values()) entry.at = 0;
+  }
+  function startAttendanceSignals() {
+    if (role !== "member" || !uuid(userId) || typeof client?.channel !== "function") return;
+    const epoch = sessionEpoch, owner = userId;
+    try {
+      const room = client.channel("att443:" + owner, { config: { private: true } });
+      attendanceRoom = room;
+      const current = () => sessionEpoch === epoch && owner === userId && room === attendanceRoom && role === "member";
+      function refresh() {
+        if (!current()) return;
+        expireMonths();
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          if (current() && activeMonth()) void loadMonth();
+        }, 180);
+      }
+      room.on("broadcast", { event: "refresh" }, refresh).subscribe(status => {
+        // 로그인 조회와 채널 연결 사이에 들어온 출석도 놓치지 않습니다.
+        if (status === "SUBSCRIBED") refresh();
+      });
+    } catch { stopAttendanceSignals(); }
+  }
   function reset() {
+    resetNotice();
+    stopAttendanceSignals();
     window.CenterMemberships?.reset();
     sessionEpoch++; monthRequest++; adminRequest++;
     monthAbort?.abort(); monthAbort = null; loadingMonth = ""; monthError = "";
@@ -80,11 +240,13 @@
     text($("adminAttendanceCandidateName"), ""); text($("adminAttendanceStatus"), "");
     if ($("adminAttendanceCandidate")) $("adminAttendanceCandidate").hidden = true;
     text($("centerAttendanceCount"), "센터 출석"); text($("centerAttendanceStatus"), "");
-    decorate(null); renderGreeting();
+    decorate(null); scheduleMonthCheck();
   }
   function start(connection, id, nextRole) {
     reset(); client = connection; userId = String(id || ""); role = nextRole;
     if (role === "member") window.CenterMemberships?.start(connection, userId);
+    noticeCheck = role === "member";
+    startAttendanceSignals();
     if (client?.auth?.onAuthStateChange) {
       const result = client.auth.onAuthStateChange((event, session) => {
         if (event === "SIGNED_OUT" || (session?.user?.id && session.user.id !== userId)) reset();
@@ -125,7 +287,7 @@
       attendance_days: data.attendance_days, visit_count: data.visit_count, entries };
   }
   function renderMonth() {
-    renderGreeting();
+    scheduleMonthCheck();
     const data = monthCache.get(view.key)?.data || null;
     decorate(data);
     const refreshing = loadingMonth === view.key;
@@ -172,26 +334,35 @@
     if (!key) return;
     if (key < FIRST_DAY || key > koreanDate(Date.now()).slice(0, 7) + "-01") { renderMonth(); return; }
     const cached = monthCache.get(key);
-    if ((!force && cached && Date.now() - cached.at < CACHE_MS) || loadingMonth === key) { renderMonth(); return; }
+    if ((!force && !noticeCheck && cached && Date.now() - cached.at < CACHE_MS) || loadingMonth === key) { renderMonth(); return; }
     monthAbort?.abort();
     const controller = new AbortController(); monthAbort = controller;
-    const request = ++monthRequest, epoch = sessionEpoch, owner = userId;
+    const request = ++monthRequest, epoch = sessionEpoch, owner = userId, revision = signalRevision;
     loadingMonth = key; monthError = ""; renderMonth();
     try {
       let query = client.rpc("broj_my_attendance", { p_month: key });
       if (typeof query.abortSignal === "function") query = query.abortSignal(controller.signal);
       const { data, error } = await query;
       if (epoch !== sessionEpoch || request !== monthRequest || owner !== userId) return;
+      if (revision !== signalRevision) return;
       if (error) throw error;
       const prepared = validateMonth(data, key);
       monthCache.delete(key); monthCache.set(key, { data: prepared, at: Date.now() });
       while (monthCache.size > 12) monthCache.delete(monthCache.keys().next().value);
+      acceptNoticeData(prepared);
     } catch {
       if (epoch !== sessionEpoch || request !== monthRequest || owner !== userId) return;
+      // 조회 오류는 미연결이나 출석 0회로 간주하지 않습니다.
+      // 다음 정상 응답에서 다시 판단하되 지난달 달력 조회를 막지 않습니다.
+      if (noticeCheck) retryNotice = true;
+      noticeCheck = false;
       monthError = "LOAD_FAILED";
     } finally {
       if (epoch === sessionEpoch && request === monthRequest) {
         loadingMonth = ""; monthAbort = null; renderMonth();
+        const desired = activeMonth();
+        if (desired && desired !== key) void loadMonth();
+        else if (desired && revision !== signalRevision) void loadMonth(true);
       }
     }
   }
@@ -430,11 +601,7 @@
     const linked = window.AdminMemberPicker?.linkState(selectedMember);
     if (typeof linked === "boolean" && linked !== Boolean(adminContext.link)) void selectAdminMember(selectedMember, true);
   });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") { syncActiveMonth(); void window.CenterMemberships?.load(); }
-    else clearTimeout(homeTimer);
-  });
-  window.CenterAttendance = Object.freeze({ reset,
+  window.CenterAttendance = Object.freeze({ reset, signedOut,
     startMember: (connection, id) => start(connection, id, "member"),
     startAdmin: (connection, id) => start(connection, id, "admin"),
     onCalendar, onTab: () => {

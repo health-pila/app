@@ -11073,6 +11073,7 @@ async function initializeLogin() {
       await showScreenForCurrentUser(session, timingRun);
     } else {
       window.AppAssets.pushAccount('signedout', '');
+      window.CenterAttendance?.signedOut?.(true);
       window.LoginTiming?.finish(timingRun, "signed_out");
     }
 
@@ -11149,6 +11150,7 @@ async function handleLogout() {
     appScreen.hidden = true;
     adminScreen.hidden = true;
     loginScreen.hidden = false;
+    window.CenterAttendance?.signedOut?.(false);
 
     // 회원 루틴 이미지와 설명 초기화
     resetMemberRoutineCarousel();
