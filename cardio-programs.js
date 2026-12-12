@@ -285,9 +285,14 @@ const CARDIO_PROGRAM_GROUPS = [
     cardio.append(section);
   });
 
+  function collapseCards() {
+    cardio.querySelectorAll(".cardio-program-card[open]").forEach(card => { card.open = false; });
+  }
+
   function select(menu) {
     if (!["assigned", "cardio", "stretching"].includes(menu)) return;
     if (menu !== "assigned") window.RoutineComponents?.closeMediaWithin(assigned);
+    if (menu !== "cardio") collapseCards();
     selected = menu;
     assigned.hidden = menu !== "assigned";
     cardio.hidden = menu !== "cardio";
@@ -321,7 +326,7 @@ const CARDIO_PROGRAM_GROUPS = [
   function reset() {
     currentUserId = "";
     select("assigned");
-    cardio.querySelectorAll("details[open]").forEach(details => { details.open = false; });
+    commonGuidance.open = false;
     try { sessionStorage.removeItem(restoreKey); } catch (_) {}
   }
   function start(userId) {
@@ -335,5 +340,5 @@ const CARDIO_PROGRAM_GROUPS = [
     if (!currentUserId || app.hidden) return;
     try { sessionStorage.setItem(restoreKey, JSON.stringify({ userId: currentUserId, menu: selected })); } catch (_) {}
   });
-  window.MemberCardioPrograms = Object.freeze({ start, reset });
+  window.MemberCardioPrograms = Object.freeze({ start, reset, collapseCards });
 })();

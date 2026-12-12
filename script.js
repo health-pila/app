@@ -1826,6 +1826,11 @@ function showMemberTab(tabName) {
     return;
   }
 
+  // 운동 구성 탭을 떠날 때 유산소 메뉴 선택은 유지하고 운동 카드만 접습니다.
+  if (tabName !== "routine" && !memberTabPanels.routine.hidden) {
+    window.MemberCardioPrograms?.collapseCards();
+  }
+
   if (tabName === "workoutLog" && selectedPanel.hidden) {
     resetWorkoutCalendar();
     renderWorkoutRecords();
@@ -2695,8 +2700,9 @@ const emptyWorkoutRecordMessage =
 // 서버에서 불러온 운동 기록
 let workoutRecords = [];
 
-// 첫 화면은 최근에 저장한 한 기록, 전체 보기는 모든 기록을 표시합니다.
-let workoutRecordViewMode = "latest";
+// 탭 진입과 날짜 필터 해제 시 모든 기록을 운동 날짜순으로 표시합니다.
+const DEFAULT_WORKOUT_RECORD_VIEW = "all";
+let workoutRecordViewMode = DEFAULT_WORKOUT_RECORD_VIEW;
 function latestWorkoutRecord() {
   const timestamp = record => {
     const saved = Date.parse(record.created_at);
@@ -2788,7 +2794,7 @@ function getWorkoutRecordDateKey(takenAt) {
 }
 
 // 사진별로 한 번만 자동 복구합니다. 메모·날짜와 사진 로딩은 분리합니다.
-function createWorkoutRecordPhoto(record, isFirstPhoto = false) {
+function createWorkoutRecordPhoto(record, isFirstPhoto = false, deferPhoto = false) {
   const ownerId = workoutRecordsUserId;
   const requestId = workoutRecordsRequestId;
   let automaticRetryUsed = false;
@@ -2884,13 +2890,15 @@ function createWorkoutRecordPhoto(record, isFirstPhoto = false) {
   });
 
   showState("loading");
-  // 카드가 목록에 붙은 후 시작해야 계정 전환·목록 재표시를 구분할 수 있습니다.
-  queueMicrotask(function () {
+  // 전체 목록에서 화면에 가까워진 사진만 주소를 발급받습니다.
+  function preparePhoto() {
     if (!isCurrent()) return;
     const cached = workoutPhotoUrlCache.get(record.photo_path);
     if (cached && cached.expiresAt > Date.now() + 60000) image.src = cached.url;
     else loadFreshPhotoUrl();
-  });
+  }
+  if (deferPhoto && window.DeferredImages) window.DeferredImages.observe(area, preparePhoto);
+  else queueMicrotask(preparePhoto);
   return area;
 }
 
@@ -2941,9 +2949,13 @@ function renderWorkoutRecords() {
   showAllWorkoutRecordsButton.setAttribute("aria-pressed", String(showingAll));
   const recordViewLabel = showAllWorkoutRecordsButton.querySelector(".workout-record-entry-label") || showAllWorkoutRecordsButton;
   recordViewLabel.textContent = showingAll ? "마지막 기록 보기" : "전체 기록 보기";
-  const latest = latestWorkoutRecord();
-  const recordsToShow = workoutRecordViewMode === "latest" ? (latest ? [latest] : [])
-    : workoutRecords.filter(record => showingAll || getWorkoutRecordDateKey(record.taken_at) === selectedWorkoutDate);
+  let recordsToShow = workoutRecords;
+  if (workoutRecordViewMode === "latest") {
+    const latest = latestWorkoutRecord();
+    recordsToShow = latest ? [latest] : [];
+  } else if (workoutRecordViewMode === "date") {
+    recordsToShow = workoutRecords.filter(record => getWorkoutRecordDateKey(record.taken_at) === selectedWorkoutDate);
+  }
 
   if (recordsToShow.length === 0) {
     emptyWorkoutRecordMessage.textContent = workoutRecordViewMode === "date"
@@ -2972,7 +2984,7 @@ function renderWorkoutRecords() {
       if (history) card.append(history);
     });
     recordCard.classList.toggle("has-set-tables", Boolean(savedSets));
-    const recordPhotoArea = textOnly ? null : createWorkoutRecordPhoto(record, recordIndex === 0);
+    const recordPhotoArea = textOnly ? null : createWorkoutRecordPhoto(record, recordIndex === 0, showingAll);
     recordCard.classList.toggle("is-text-only", textOnly);
 
     const recordCaption =
@@ -3278,7 +3290,8 @@ async function loadWorkoutRecords(userId) {
   );
 
   renderWorkoutCalendar();
-  renderWorkoutRecords();
+  // 다른 탭에서 조회를 마치면 실제 진입 시 한 번만 목록을 그립니다.
+  if (!memberTabPanels.workoutLog.hidden) renderWorkoutRecords();
 }
 
 // 회원 본인의 운동 기록 삭제
@@ -3567,7 +3580,7 @@ function renderWorkoutCalendar() {
           ? ""
           : dateKey;
       workoutEntrySelectedDate = selectedWorkoutDate;
-      workoutRecordViewMode = selectedWorkoutDate ? "date" : "latest";
+      workoutRecordViewMode = selectedWorkoutDate ? "date" : DEFAULT_WORKOUT_RECORD_VIEW;
 
       renderWorkoutCalendar();
       renderWorkoutRecords();
@@ -3587,7 +3600,7 @@ previousWorkoutMonthButton.addEventListener(
     );
 
     selectedWorkoutDate = "";
-    if (workoutRecordViewMode === "date") workoutRecordViewMode = "latest";
+    if (workoutRecordViewMode === "date") workoutRecordViewMode = DEFAULT_WORKOUT_RECORD_VIEW;
     renderWorkoutCalendar();
     renderWorkoutRecords();
   }
@@ -3602,7 +3615,7 @@ nextWorkoutMonthButton.addEventListener(
     );
 
     selectedWorkoutDate = "";
-    if (workoutRecordViewMode === "date") workoutRecordViewMode = "latest";
+    if (workoutRecordViewMode === "date") workoutRecordViewMode = DEFAULT_WORKOUT_RECORD_VIEW;
     renderWorkoutCalendar();
     renderWorkoutRecords();
   }
@@ -3624,13 +3637,13 @@ showAllWorkoutRecordsButton.addEventListener("click", () => {
   renderWorkoutRecords();
 });
 
-// 로그인하거나 운동 기록 탭에 들어오면 오늘 날짜를 선택합니다.
+// 달력은 이번 달로 열고 날짜 필터는 비웁니다. 새 기록 입력은 오늘이 기본입니다.
 function resetWorkoutCalendar() {
   const today = new Date();
   visibleWorkoutMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-  selectedWorkoutDate = getWorkoutRecordDateKey(today);
-  workoutEntrySelectedDate = selectedWorkoutDate;
-  workoutRecordViewMode = "date";
+  selectedWorkoutDate = "";
+  workoutEntrySelectedDate = "";
+  workoutRecordViewMode = DEFAULT_WORKOUT_RECORD_VIEW;
 
   renderWorkoutCalendar();
 }
@@ -11135,7 +11148,8 @@ async function handleLogout() {
     workoutPhotoUrlCache.clear();
     try { sessionStorage.removeItem(WORKOUT_PHOTO_URL_CACHE_KEY); } catch (error) {}
     workoutRecords = [];
-    workoutRecordViewMode = "latest";
+    workoutRecordViewMode = DEFAULT_WORKOUT_RECORD_VIEW;
+    selectedWorkoutDate = workoutEntrySelectedDate = "";
     workoutRecordDates = new Set();
     workoutRecordList.replaceChildren();
     renderWorkoutCalendar();
