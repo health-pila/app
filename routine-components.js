@@ -7,7 +7,7 @@
   }
 
   function getPatternLabel(dayNumber) {
-    return dayNumber === 4 ? "보너스 패턴" : "패턴 " + dayNumber;
+    return dayNumber === 4 ? "보너스" : "Day " + dayNumber;
   }
 
   function parseRoutineJson(text) {
@@ -878,7 +878,7 @@
     const root = element("div", "routine-components routine-components-tabbed");
     const tabs = element("div", "routine-pattern-tabs");
     tabs.setAttribute("role", "tablist");
-    tabs.setAttribute("aria-label", options.patternGroupLabel || "운동 패턴 선택");
+    tabs.setAttribute("aria-label", options.patternGroupLabel || "운동 루틴 선택");
     tabs.style.setProperty("--routine-pattern-columns", String(Math.min(routine.days.length, 4)));
     const entries = [];
     let selectedIndex = 0;
@@ -903,9 +903,8 @@
     routine.days.forEach(function (day, index) {
       daySequence += 1;
       const id = "routine-pattern-" + daySequence;
-      const customLabel = options.patternLabels?.[index];
-      const label = customLabel || getPatternLabel(day.day);
-      const tab = element("button", "routine-pattern-tab", !customLabel && day.day === 4 ? "보너스" : label);
+      const label = options.patternLabels?.[index] || getPatternLabel(day.day);
+      const tab = element("button", "routine-pattern-tab", label);
       tab.type = "button";
       tab.id = id + "-tab";
       tab.dataset.patternDay = String(day.day);
@@ -1091,7 +1090,7 @@
 
   // 저장 단계에서도 같은 검사 함수를 재사용합니다.
   window.RoutineComponents = Object.freeze({
-    parseRoutineJson, resetAdminPreview, renderRoutine, stopAllVideos, closeMediaWithin,
+    parseRoutineJson, resetAdminPreview, renderRoutine, getPatternLabel, stopAllVideos, closeMediaWithin,
     configureAdminContext, syncAdminApplyButton, getValidatedAdminRoutine
   });
 

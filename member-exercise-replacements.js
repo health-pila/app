@@ -251,7 +251,7 @@
   }
   async function removeAdded(context, row, trigger) {
     if (!current(context) || !visible() || busy || !context.extrasReady ||
-      !window.confirm(`'${resolveExercise(row.exercise_id)?.name || "추가 운동"}'을 이 패턴에서 삭제할까요?\n개인 운동 목록과 중량 기록은 유지됩니다.`)) return;
+      !window.confirm(`'${resolveExercise(row.exercise_id)?.name || "추가 운동"}'을 ${window.RoutineComponents.getPatternLabel(row.pattern_day)}에서 삭제할까요?\n개인 운동 목록과 중량 기록은 유지됩니다.`)) return;
     const token = generation; busy = true; trigger.disabled = true;
     try {
       const { data: auth, error: authError } = await client.auth.getUser();
@@ -380,7 +380,8 @@
     $(".exercise-replacement-safety").hidden = mode === "dose";
     $(".exercise-replacement-current").hidden = mode === "dose";
     $("[data-personal-choose]").textContent = mode === "add" ? "이 운동 추가하기" : "이 운동으로 변경하기";
-    $(".exercise-replacement-current").textContent = mode === "add" ? `패턴 ${day} 마지막에 운동을 추가해요.` : `패턴 ${day} · ${entry.order}번 ${resolveExercise(entry.exerciseId)?.name || entry.exerciseId}`;
+    const dayLabel = window.RoutineComponents.getPatternLabel(day);
+    $(".exercise-replacement-current").textContent = mode === "add" ? `${dayLabel} 마지막에 운동을 추가해요.` : `${dayLabel} · ${entry.order}번 ${resolveExercise(entry.exerciseId)?.name || entry.exerciseId}`;
     const alternativeId = mode === "add" ? "" : resolveExercise(entry.exerciseId)?.personal ? source?.exerciseId || "" : entry.exerciseId;
     const alternatives = [...new Map(window.ExerciseDB.getAlternativeExercises(alternativeId)
       .filter(exercise => exercise.exerciseId !== entry?.exerciseId).map(exercise => [exercise.exerciseId, exercise])).values()];
