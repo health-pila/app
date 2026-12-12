@@ -30,11 +30,13 @@
     if ($("routineTabPanel")?.hidden === false) return monthOf(koreanDate(Date.now()));
     return $("workoutLogTabPanel")?.hidden === false ? view.key : "";
   }
+  // 동기화 중이거나 자동 수집이 멈춰 있어도 달력에서 확인된 출석일은 유효합니다.
+  function calendarDays(data) {
+    return data?.month_state === "ready" || data?.month_state === "syncing" ? data.attendance_days : 0;
+  }
   function greeting(data, today) {
-    if (!data?.is_linked || !data.collection_enabled || data.month_state !== "ready" ||
-        !data.attendance_days || data.entries.some(entry => entry.date > today)) return "";
-    // 입장 횟수 대신 달력과 동일한 한국 날짜별 출석일 수를 사용합니다.
-    const days = data.attendance_days;
+    const days = calendarDays(data);
+    if (!days || !data.is_linked || data.entries.some(entry => entry.date > today)) return "";
     if (!data.entries.some(entry => entry.date === today)) {
       return days === 1 ? "🔥 이번 달 첫 운동을 기록했어요!" : `🔥 이번 달 ${days}일 운동했어요!`;
     }
@@ -142,7 +144,7 @@
     } else if (data.month_state === "future") {
       message = "센터 출석은 이용 후 표시됩니다.";
     } else {
-      count = `이번달 출석 ${data.attendance_days}일`;
+      count = `이번달 출석 ${calendarDays(data)}일`;
       message = data.month_state === "syncing"
         ? ""
         : data.last_synced_at ? "최근 확인: " + stampFormat.format(new Date(data.last_synced_at)) : "날짜를 누르면 입장 시간을 볼 수 있어요.";
