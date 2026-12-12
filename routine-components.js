@@ -878,7 +878,7 @@
     const root = element("div", "routine-components routine-components-tabbed");
     const tabs = element("div", "routine-pattern-tabs");
     tabs.setAttribute("role", "tablist");
-    tabs.setAttribute("aria-label", "운동 패턴 선택");
+    tabs.setAttribute("aria-label", options.patternLabels ? "대표 루틴 선택" : "운동 패턴 선택");
     tabs.style.setProperty("--routine-pattern-columns", String(Math.min(routine.days.length, 4)));
     const entries = [];
     let selectedIndex = 0;
@@ -903,8 +903,9 @@
     routine.days.forEach(function (day, index) {
       daySequence += 1;
       const id = "routine-pattern-" + daySequence;
-      const label = getPatternLabel(day.day);
-      const tab = element("button", "routine-pattern-tab", day.day === 4 ? "보너스" : label);
+      const customLabel = options.patternLabels?.[index];
+      const label = customLabel || getPatternLabel(day.day);
+      const tab = element("button", "routine-pattern-tab", !customLabel && day.day === 4 ? "보너스" : label);
       tab.type = "button";
       tab.id = id + "-tab";
       tab.dataset.patternDay = String(day.day);

@@ -8224,23 +8224,21 @@ async function updateRoutineRequestStatus(userId) {
     if (error) throw error;
     routineRequestStatusMessage.hidden = !data;
     state.pending = Boolean(data);
-    if (data || state.activeId !== null) state.tutorialEligible = false;
+    if (state.activeId !== null) state.tutorialEligible = false;
     if (!data && !state.saving && routineRequestDialog.open && [
       "신청 상태를 확인하고 있어요…",
       "배정 대기 중이에요. 신청서를 다시 제출하면 마지막 신청 내용으로 변경됩니다."
     ].includes(routineRequestDialogMessage.textContent)) routineRequestDialogMessage.textContent = "";
     syncRoutineChangeRequest();
-    if (data) await syncMemberRoutineTutorial(state);
 
-    // 활성 배정이 없을 때만 과거 신청·배정 이력을 조회합니다.
-    // 조회가 끝나기 전이나 실패한 경우에는 미신청으로 간주하지 않습니다.
-    if (!data && state.activeId === null) {
+    // 신청 여부와 별개로, 배정 이력이 없는 것이 확인된 회원만 대표 루틴을 봅니다.
+    if (state.activeId === null) {
       if (!window.MemberRoutineTutorial) throw new Error("TUTORIAL_MODULE_UNAVAILABLE");
-      const history = await window.MemberRoutineTutorial.readHistory(supabaseClient, userId);
-      if (!current()) return false;
-      state.tutorialEligible = !history.hasRequested && !history.hasAssigned;
+      const hasAssigned = await window.MemberRoutineTutorial.hasAssignmentHistory(supabaseClient, userId);
+      if (!current() || state.activeId !== null) return false;
+      state.tutorialEligible = !hasAssigned;
       syncRoutineChangeRequest();
-      await syncMemberRoutineTutorial(state);
+      syncMemberRoutineTutorial(state);
     }
     return true;
   } catch (error) {
@@ -8273,7 +8271,6 @@ memberRoutineComponents.setAttribute("aria-label", "배정된 운동 구성");
 memberRoutineComponents.hidden = true;
 routineCarousel.insertAdjacentElement("afterend", memberRoutineComponents);
 let memberRoutineComponentsKey = null;
-let memberTutorialLoadId = 0;
 let memberRoutineAssignmentKey = null;
 let memberRoutineIdentity = { userId: "", name: "" };
 let memberRoutineGoalState = { scope: "", userId: "", routineId: "", goals: [] };
@@ -8337,7 +8334,6 @@ function clearMemberTutorialDecoration() {
 }
 
 function resetMemberRoutineComponents() {
-  memberTutorialLoadId++;
   memberRoutineGoalState = { scope: "", userId: "", routineId: "", goals: [] };
   clearMemberTutorialDecoration();
   memberOneDayPtEntry.hidden = true;
@@ -8364,35 +8360,30 @@ function showUnassignedMemberRoutine() {
   memberRoutinePlaceholder.textContent = "아직 배정된 운동 루틴이 없어요.\n새 운동 루틴을 신청해 주세요.";
 }
 
-async function syncMemberRoutineTutorial(state) {
+function syncMemberRoutineTutorial(state) {
   if (state !== routineChangeState || appScreen.hidden || state.activeId !== null) return;
-  if (state.pending === true || state.tutorialEligible === false) {
+  if (state.tutorialEligible === false) {
     showUnassignedMemberRoutine();
     return;
   }
-  if (state.pending !== false || state.tutorialEligible !== true) return;
-  const ticket = ++memberTutorialLoadId;
-  const customization = await window.MemberRoutineTutorial.prepare(state.userId);
-  if (ticket !== memberTutorialLoadId || state !== routineChangeState || appScreen.hidden ||
-    state.activeId !== null || state.pending !== false || state.tutorialEligible !== true || !customization) return;
-  if (customization.unavailable) { showUnassignedMemberRoutine(); return; }
-  const key = "tutorial:" + customization.key;
+  if (state.pending === undefined || state.tutorialEligible !== true) return;
+  const key = "starter:" + state.userId;
   if (memberRoutineComponentsKey !== key) {
-    const root = window.MemberRoutineTutorial.render({ userId: state.userId, captureWeightRecord: saveWeightRecordCapture, customization });
+    const root = window.MemberRoutineTutorial.render({ userId: state.userId, captureWeightRecord: saveWeightRecordCapture });
     resetMemberRoutineComponents();
     memberRoutineComponents.replaceChildren(root);
     memberRoutineComponentsKey = key;
   }
-  window.MemberExerciseReplacements?.activate(customization);
   memberRoutineComponents.classList.add("is-tutorial");
   memberRoutineComponents.dataset.tutorial = "true";
-  memberRoutineComponents.setAttribute("aria-label", "공통 튜토리얼 운동");
+  memberRoutineComponents.setAttribute("aria-label", "대표 루틴");
   memberRoutineComponents.hidden = false;
-  memberRoutineApplication.hidden = false;
-  memberTabPanels.routine.classList.add("is-unrequested");
+  // 접수 후에는 같은 카드를 유지하고 기존 신청 내용 수정 버튼만 표시합니다.
+  memberRoutineApplication.hidden = state.pending;
+  memberTabPanels.routine.classList.toggle("is-unrequested", !state.pending);
   memberAssignedRoutineLabel.hidden = true;
   memberWorkoutTitle.classList.remove("is-personalized");
-  memberWorkoutTitle.textContent = "루틴 안내는 아래와 같이 운동카드 형식으로 구성됩니다.";
+  memberWorkoutTitle.textContent = "대표 루틴";
   memberRoutinePlaceholder.hidden = true;
   memberOneDayPtEntry.hidden = true;
   memberRoutineDisplayedUserId = state.userId;
@@ -8921,7 +8912,7 @@ async function loadMemberRoutine(
     }
 
     if (!data) {
-      // 이력 확인 전에는 기존 로딩/빈 화면을 쓰고, 확인된 튜토리얼은 조회 실패 때 유지합니다.
+      // 이력 확인 전에는 기존 로딩/빈 화면을 쓰고, 이미 확인된 대표 루틴은 조회 실패 때 유지합니다.
       if (memberRoutineComponents.dataset.tutorial !== "true") showUnassignedMemberRoutine();
       memberRoutineDisplayedUserId = userId;
       memberRoutineDisplayedId = null;

@@ -48,9 +48,9 @@
     if (inputs.length) resetTimer = setTimeout(refresh, DAY_MS - ((Date.now() + KOREA_OFFSET) % DAY_MS) + 50);
   }
   function createSetControl(entry, options, setIndex, text) {
-    const context = options?.exerciseReplacementContext, userId = String(options?.userId || "");
+    const context = options?.completionContext ?? options?.exerciseReplacementContext, userId = String(options?.userId || "");
     if (!userId || !Number.isInteger(setIndex) || setIndex < 0 || setIndex > 4) return null;
-    const validContext = context?.userId === userId && context.routineId && context.revision && ["assigned", "tutorial"].includes(context.sourceKind);
+    const validContext = context?.userId === userId && context.routineId && context.revision && ["assigned", "tutorial", "starter"].includes(context.sourceKind);
     if (!validContext && !options.weightStorage) return null;
     let storage;
     try { storage = options.weightStorage || localStorage; } catch (_) {

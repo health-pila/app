@@ -25,11 +25,11 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="1200">
   <meta property="og:image:alt" content="헬스와 필라테스 화곡점 글자와 주황색 운동 심벌이 함께 있는 센터 로고">
-  <meta name="app-version" content="436">
+  <meta name="app-version" content="437">
   <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png?v=468131089e169951c9e69bd2da2438b9936a820229a0946a0780a358f6713fbe">
 
 
-  <link rel="stylesheet" href="style.css?v=abead9db470dc0a5362752d4bd73336cf1c85e4598838ba764fab660bd48f4e6">
+  <link rel="stylesheet" href="style.css?v=4fb1aed4ae1560a5a47331e987fff13db674492ee1d130cf26f66d763b2b4b4d">
   <script src="pull-to-refresh-guard.js?v=589f4dc678016b6b9c0179220c23481e552204c5ad1ca69e36e58ed441790f8b" defer></script>
   <script src="input-scroll-guard.js?v=25bedcfb010f756c9f3d6ebb170e82ec0bbda9ef0c97278f80483b179d53627c" defer></script>
   <link rel="stylesheet" href="cardio-programs.css?v=a1e4388c1ded5e14eff44422eb03cc686cf9e0f08a6a03ef177b569dc8a3e1da">
@@ -284,6 +284,37 @@
       </section>
 
       <section id="memberAssignedRoutinePanel" role="tabpanel" aria-labelledby="memberAssignedRoutineMenuButton">
+        <div id="memberOneDayPtEntry" class="one-day-pt-entry" hidden>
+          <button id="openOneDayPtCart" class="one-day-pt-cart-toggle" type="button" aria-haspopup="dialog"
+            aria-controls="oneDayPtDialog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 3h2l3 12h11l2-8H6" />
+              <circle cx="9" cy="20" r="1" />
+              <circle cx="18" cy="20" r="1" />
+            </svg>
+            <span>1DAY PT 장바구니</span><span id="oneDayPtCartCount" class="one-day-pt-count">0 / 5</span>
+          </button>
+          <p>※ 1DAY PT란?<br>배우고 싶은 운동을 골라 1회씩만 신청하는 PT 강습</p>
+        </div>
+
+        <section id="routineRequestStatusMessage" class="routine-request-receipt" role="status" aria-live="polite" hidden>
+          <p class="routine-request-receipt-title"><strong>✅ 운동 루틴 신청이 접수됐어요!</strong></p>
+          <p>회원님께 맞는 운동 구성을 준비하고 있어요.</p>
+          <p class="routine-request-receipt-time"><strong>보통 신청 후 1~3시간 내 앱에서 확인하실 수 있습니다.</strong></p>
+          <p class="routine-request-receipt-note">운영시간 외 또는 휴관일에 신청하신 경우 다음 운영일에 확인될 수 있어요.</p>
+        </section>
+
+        <section class="member-workout-surface" aria-labelledby="memberWorkoutTitle">
+          <div class="member-workout-heading">
+            <h3 id="memberWorkoutTitle">나의 운동 구성</h3>
+          </div>
+          <p class="member-assigned-routine" hidden><span>루틴 배정일 · </span><strong id="assignedRoutineName">불러오는 중...</strong></p>
+          <p id="memberRoutinePlaceholder" class="member-routine-placeholder" role="status">운동 구성을 불러오고 있어요.</p>
+          <!-- 이미지 루틴과 JSON 운동 카드는 같은 운동 영역에서 표시합니다. -->
+          <section id="routineCarousel" class="routine-carousel" aria-label="배정된 루틴 이미지" hidden></section>
+        </section>
+
         <section id="memberRoutineApplication" class="member-routine-application" aria-labelledby="memberRoutineApplicationTitle" hidden>
           <span class="member-routine-free-badge">센터 회원 무료</span>
           <h2 id="memberRoutineApplicationTitle"><span>나한테 맞는 루틴이 있다면</span> <span>운동 효과는 두배!</span></h2>
@@ -314,36 +345,6 @@
               <path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </button>
-        </section>
-        <div id="memberOneDayPtEntry" class="one-day-pt-entry" hidden>
-          <button id="openOneDayPtCart" class="one-day-pt-cart-toggle" type="button" aria-haspopup="dialog"
-            aria-controls="oneDayPtDialog">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-              stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 3h2l3 12h11l2-8H6" />
-              <circle cx="9" cy="20" r="1" />
-              <circle cx="18" cy="20" r="1" />
-            </svg>
-            <span>1DAY PT 장바구니</span><span id="oneDayPtCartCount" class="one-day-pt-count">0 / 5</span>
-          </button>
-          <p>※ 1DAY PT란?<br>배우고 싶은 운동을 골라 1회씩만 신청하는 PT 강습</p>
-        </div>
-
-        <section id="routineRequestStatusMessage" class="routine-request-receipt" role="status" aria-live="polite" hidden>
-          <p class="routine-request-receipt-title"><strong>✅ 운동 루틴 신청이 접수됐어요!</strong></p>
-          <p>회원님께 맞는 운동 구성을 준비하고 있어요.</p>
-          <p class="routine-request-receipt-time"><strong>보통 신청 후 1~3시간 내 앱에서 확인하실 수 있습니다.</strong></p>
-          <p class="routine-request-receipt-note">운영시간 외 또는 휴관일에 신청하신 경우 다음 운영일에 확인될 수 있어요.</p>
-        </section>
-
-        <section class="member-workout-surface" aria-labelledby="memberWorkoutTitle">
-          <div class="member-workout-heading">
-            <h3 id="memberWorkoutTitle">나의 운동 구성</h3>
-          </div>
-          <p class="member-assigned-routine" hidden><span>루틴 배정일 · </span><strong id="assignedRoutineName">불러오는 중...</strong></p>
-          <p id="memberRoutinePlaceholder" class="member-routine-placeholder" role="status">운동 구성을 불러오고 있어요.</p>
-          <!-- 이미지 루틴과 JSON 운동 카드는 같은 운동 영역에서 표시합니다. -->
-          <section id="routineCarousel" class="routine-carousel" aria-label="배정된 루틴 이미지" hidden></section>
         </section>
 
         <div class="member-routine-request-area">
@@ -1526,7 +1527,7 @@
     </div>
   </dialog>
 
-  <script src="app-assets.js?v=456da892b82e1a0846862e8117886e59711c5549c6b81a632005a36220fd41e5"></script>
+  <script src="app-assets.js?v=2878fb658f8cf25394837f995ca5e0a21339131d860d4200fcb9f950f4e9c329"></script>
   <script src="deferred-images.js?v=663181d66366be28299e333f15b39eff5f1f4d79844e3b2eb3b3131358e7e18a"></script>
   <script src="login-timing.js?v=bf62a9708baa815f23755757b4ba7a3c7bfe54d2d6a678bab613c169e4e4afe4"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
@@ -1536,9 +1537,9 @@
 <script src="exercise-content-sync.js?v=f798d08fb630566775ed5ba521e666f093a71d0f68a35b195907eb63f9efd77a"></script>
   <script src="workout-exercise-history.js?v=d6483610ea87716d36775c161c77b1f24ae296145ccbe7f7cbb208f3f4902d14"></script>
   <script src="weight-record-capture.js?v=6bc845527fdae57bb305ef46a595555ab4820a89df759f108e3859cfd2f78721"></script>
-  <script src="member-workout-completion.js?v=c366108d7e4a220ff6743da76bfab29a9c40f82c9f1ef2350828097d640bccd7"></script>
-  <script src="routine-components.js?v=8b38f9441aa97b9103392b1f68c1e6cd1c3411473650be2815f0e39aa2223d1b"></script>
-  <script src="member-routine-tutorial.js?v=ceb69d00aa830e5edb3fa1aa0aa3a50fb42f709db36501bf69e2962cafd8280f"></script>
+  <script src="member-workout-completion.js?v=69c5a742162e03ad5b2b4977c6eb587d2c3269d383d2f14d26ae0d05f75a3b58"></script>
+  <script src="routine-components.js?v=19dca50862b00f286807811d8bf904ce44ff50db2f1d10dc04d65f8e74a40b2a"></script>
+  <script src="member-routine-tutorial.js?v=56b791f2ce14a31e35b20e4fd99069968dd3356c199586b5c22edf8eba246acb"></script>
   <script src="member-exercise-replacements.js?v=542f1e36c03392551590230d9076f55d5ed4aa37f526deeacb493b0f6d727440"></script>
   <script src="member-community-badges.js?v=e1f0d830f8e4d40ea3e1f4cb26459aeecc75fda4de0992117a84e41365c27118"></script>
   <script src="stretching-videos.js?v=7bf2d22326900818408856221855173f95a2f2d4c79de8c0ae747e15a7659153"></script>
@@ -1555,7 +1556,7 @@
   <script src="app-usage.js?v=bcf55db434f4943e59d7de36f50a8ce9bba1e891df2104722e67db7c18f83b31"></script>
   <script src="center-memberships.js?v=f0ad31d73fbfdbb7b0eaef9111436a0dd5184d642c23e2dd10b522a970943e82"></script>
   <script src="center-attendance.js?v=c31b880d08f4d6354b2a38d91d67ac9c432fe5eefbd0b430e61afb812fc8f676"></script>
-  <script src="script.js?v=1a3480657709dd4e8cb8c5139e0f176a92fbf14e26177612dfe20373d72d99e6"></script>
+  <script src="script.js?v=58d3e97a115828e6e691df3ae51fcbd7f5464a186fba0f0674622c7787964eff"></script>
   <script src="guest-demo.js?v=f46b459ae4dc9a3b1c3a5bb61cdd575ba0647bde4eb1b28606c511f947e4a906"></script>
 </body>
 

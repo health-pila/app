@@ -4467,6 +4467,12 @@ body.camera-open {
 /* 회원 루틴은 선택한 패턴 버튼으로 구분하므로 반복 안내는 표시하지 않습니다. */
 #memberRoutineComponents .routine-pattern-caption { display: none; }
 
+/* 긴 대표 루틴 이름은 작은 화면에서 단어 단위로 줄바꿈합니다. */
+.member-routine-tutorial .routine-pattern-tab {
+  font-size: clamp(13px, 4vw, 14.95px);
+  word-break: keep-all;
+}
+
 /* 신청·배정 이력이 없는 회원의 첫 화면에만 적용합니다. */
 #routineTabPanel.is-unrequested:has(> #memberAssignedRoutinePanel:not([hidden])) { padding-top: 8px; }
 #routineTabPanel.is-unrequested:has(> #memberAssignedRoutinePanel:not([hidden])) > .member-routine-hero { display: none; }

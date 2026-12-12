@@ -203,7 +203,7 @@
     ui.number.textContent=`${member.step+1} / 3`;ui.progress.setAttribute("aria-valuenow",String(member.step+1));
     ui.title.textContent=["나의 운동 경험","원하는 운동 계획","마지막 확인"][member.step];
     ui.intro.hidden=member.step!==0;ui.prev.hidden=member.step===0;
-    ui.next.textContent=member.step===2?"신청서 제출하기":"다음 ›";
+    ui.next.textContent=member.step===2?"이대로 루틴 받기":"다음 ›";
     if (member.step === 2) {
       fitNote(ui.inputs.pain);
       fitNote(ui.inputs.avoid);
