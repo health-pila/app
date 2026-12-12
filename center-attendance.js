@@ -27,7 +27,7 @@
   function activeMonth() {
     if (role !== "member" || !userId || !client || $("appScreen")?.hidden !== false ||
         backgrounded || document.visibilityState === "hidden") return "";
-    // 복귀 시 이전 달 달력이나 다른 탭에서도 현재 월을 먼저 확인합니다.
+    // 오늘 안내가 필요할 때만 다른 탭이나 지난달 달력에서도 이번 달을 먼저 확인합니다.
     if (noticeCheck || $("routineTabPanel")?.hidden === false) return monthOf(todayInSeoul());
     return $("workoutLogTabPanel")?.hidden === false ? view.key : "";
   }
@@ -35,15 +35,31 @@
   function calendarDays(data) {
     return data?.month_state === "ready" || data?.month_state === "syncing" ? data.attendance_days : 0;
   }
-  // 마지막으로 보여 준 상태만 이 실행 창의 메모리에 둡니다. 계정 변경 시 모두 지웁니다.
   const welcome = $("attendanceWelcome");
-  let noticeCheck = false, retryNotice = false, queuedNotice = null, shownNotice = null;
+  let noticeCheck = false, retryNotice = false, queuedNotice = null;
   let backgrounded = document.visibilityState === "hidden";
   const todayInSeoul = () => koreanDate(Date.now());
 
+  // 회원별로 마지막 표시 날짜만 저장합니다. 출석 여부나 횟수는 저장하지 않습니다.
+  // 연결 중과 출석 응원은 같은 하루 한 번 제한을 쓰고, 로그인 안내는 별도로 계산합니다.
+  const noticeKey = () => "center-attendance-welcome:" + (role === "guest" ? "guest" : userId);
+  const shownDays = new Map();
+  function alreadyShown(day) {
+    const key = noticeKey();
+    if (shownDays.get(key) === day) return true;
+    try { if (localStorage.getItem(key) === day) return true; } catch {}
+    try { return sessionStorage.getItem(key) === day; } catch { return false; }
+  }
+  function rememberDay(day) {
+    const key = noticeKey();
+    shownDays.set(key, day);
+    try { localStorage.setItem(key, day); return; } catch {}
+    try { sessionStorage.setItem(key, day); } catch {}
+  }
+
   function resetNotice() {
     noticeCheck = retryNotice = false;
-    queuedNotice = shownNotice = null;
+    queuedNotice = null;
     if (welcome.open) welcome.close();
     text($("attendanceWelcomeTitle"), "");
     text($("attendanceWelcomeNote"), "");
@@ -53,11 +69,11 @@
     resetNotice();
     role = "guest";
     if (launch) checkLoginNotice();
-    else shownNotice = { day: todayInSeoul() };
+    else shownDays.set(noticeKey(), todayInSeoul());
   }
   function checkLoginNotice() {
     const day = todayInSeoul();
-    if (role !== "guest" || $("loginScreen").hidden || shownNotice?.day === day) return;
+    if (role !== "guest" || $("loginScreen").hidden || alreadyShown(day)) return;
     queuedNotice = { day, kind: "login", badge: "회원 안내",
       title: "로그인 후\n이용할 수 있어요", note: "출석 기록 · 운동 루틴 확인 / 홀딩 신청" };
     presentNotice();
@@ -80,13 +96,7 @@
     else if (days === 2) title = "🔥 이번 달\n두 번째 운동이에요!";
     else title = `🔥 이번 달${days >= 8 ? " 벌써" : ""}\n${days}번째 운동이에요!`;
 
-    // 하루에 두 번 입장해도 운동 일수는 한 번만 세고, 새 입장 여부는 각각 비교합니다.
-    const visits = new Map();
-    for (const entry of data.entries) {
-      const time = Date.parse(entry.entered_at);
-      visits.set(time, (visits.get(time) || 0) + 1);
-    }
-    return { day, kind: "member", visits, badge: Number(day.slice(5, 7)) + "월 출석",
+    return { day, kind: "member", badge: Number(day.slice(5, 7)) + "월 출석",
       title, note: "참고로, 저희 센터 회원님들의 평균 출석은 월 6회!" };
   }
   function acceptNoticeData(data) {
@@ -94,22 +104,26 @@
     if (role !== "member" || data.month_start !== monthOf(day) || backgrounded ||
         (!noticeCheck && !retryNotice && !queuedNotice && !welcome.open)) return;
     noticeCheck = retryNotice = false;
-    const next = memberNotice(data, day);
-    if (!next) { queuedNotice = null; return; }
-    const added = next.visits && Array.from(next.visits).some(([t, n]) =>
-      n > (shownNotice?.visits?.get(t) || 0));
-    if (!welcome.open && shownNotice?.day === day && !added) {
+    queuedNotice = memberNotice(data, day);
+    if (queuedNotice) presentNotice();
+  }
+  function presentNotice() {
+    // 두 창에서 동시에 실행하거나 다른 팝업 뒤에서 대기한 경우에도 열기 직전에 재확인합니다.
+    const next = queuedNotice;
+    if (!next) return;
+    const show = () => { if (queuedNotice === next) showNotice(next); };
+    if (!welcome.open && navigator.locks?.request) {
+      void navigator.locks.request(noticeKey(), show).catch(show);
+    } else show();
+  }
+  function showNotice(next) {
+    if (backgrounded || document.visibilityState === "hidden" || next.day !== todayInSeoul()) return;
+    if (next.kind === "login" ? role !== "guest" || $("loginScreen").hidden :
+        role !== "member" || $("appScreen").hidden) return;
+    if (!welcome.open && alreadyShown(next.day)) {
       queuedNotice = null;
       return;
     }
-    queuedNotice = next;
-    presentNotice();
-  }
-  function presentNotice() {
-    const next = queuedNotice;
-    if (!next || backgrounded || document.visibilityState === "hidden" || next.day !== todayInSeoul()) return;
-    if (next.kind === "login" ? role !== "guest" || $("loginScreen").hidden :
-        role !== "member" || $("appScreen").hidden) return;
     if (document.querySelector("dialog[open]:not(#attendanceWelcome), #workoutCameraModal:not([hidden])")) return;
     if (!welcome.open && document.activeElement?.matches("input, textarea, [contenteditable=true]")) return;
     const title = $("attendanceWelcomeTitle");
@@ -129,7 +143,8 @@
     }
     text($("attendanceWelcomeNote"), next.note);
     if (!welcome.open) welcome.showModal();
-    shownNotice = next;
+    // 조회 성공만으로는 소진하지 않고 실제 표시된 날에만 기록합니다.
+    if (welcome.open && !alreadyShown(next.day)) rememberDay(next.day);
     queuedNotice = null;
   }
   welcome.querySelectorAll("[data-welcome-close]").forEach(button => {
@@ -160,7 +175,7 @@
     backgrounded = false;
     if (role === "guest") { checkLoginNotice(); return; }
     if (role !== "member") return;
-    noticeCheck = true;
+    noticeCheck = welcome.open || !alreadyShown(todayInSeoul());
     expireMonths();
     syncActiveMonth();
     void window.CenterMemberships?.load();
@@ -245,7 +260,7 @@
   function start(connection, id, nextRole) {
     reset(); client = connection; userId = String(id || ""); role = nextRole;
     if (role === "member") window.CenterMemberships?.start(connection, userId);
-    noticeCheck = role === "member";
+    noticeCheck = role === "member" && !alreadyShown(todayInSeoul());
     startAttendanceSignals();
     if (client?.auth?.onAuthStateChange) {
       const result = client.auth.onAuthStateChange((event, session) => {
