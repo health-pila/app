@@ -1,3 +1,16 @@
+.routine-attendance-greeting {
+  margin: 0 var(--member-page-gutter-right, 11px) 10px var(--member-page-gutter, 8px);
+  padding: 9px 6px;
+  color: var(--brand-navy);
+  background: #fff3e6;
+  border-radius: 12px;
+  text-align: center;
+  font-size: clamp(15px, 4.4vw, 17px);
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+#routineTabPanel:has(> #memberAssignedRoutinePanel[hidden]) > .routine-attendance-greeting { display: none; }
 .center-attendance-meta { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; margin-top:7px; padding-top:7px; border-top:1px solid #e1e7ef; }
 .center-attendance-count { margin:0; color:#15243e; font-size:12px; font-weight:800; }
 .center-attendance-legend { display:flex; align-items:center; gap:8px; margin-left:auto; color:#69778e; font-size:12px; }

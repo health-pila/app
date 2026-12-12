@@ -2965,7 +2965,9 @@ function renderWorkoutRecords() {
       "workout-record-card";
 
     const textOnly = record.photo_path === null;
-    const savedSets = window.WorkoutSetRecords?.render(record.set_records, (card, index) => {
+    // 캡처에 함께 저장한 숫자는 카드용입니다. 동일한 세트표를 사진 밑에 중복 표시하지 않습니다.
+    const isCapture = window.WorkoutExerciseHistory?.isCapturePhoto(record, workoutRecordsUserId);
+    const savedSets = isCapture ? null : window.WorkoutSetRecords?.render(record.set_records, (card, index) => {
       const history = window.WorkoutExerciseHistory?.createControl(record, exerciseHistoryContext, null, index);
       if (history) card.append(history);
     });
@@ -3246,6 +3248,7 @@ async function loadWorkoutRecords(userId) {
     workoutRecords = [];
     workoutRecordDates = new Set();
 
+    syncLastWeights();
     emptyWorkoutRecordMessage.textContent =
       "운동 기록을 불러오지 못했습니다.";
 
@@ -3255,6 +3258,7 @@ async function loadWorkoutRecords(userId) {
 
   // 사진 로딩과 별개로 모든 기록의 메모·날짜를 먼저 표시합니다.
   workoutRecords = records || [];
+  syncLastWeights();
   const currentPhotoPaths = new Set(workoutRecords.map(record => record.photo_path));
   let removedCachedUrl = false;
   for (const path of workoutPhotoUrlCache.keys()) {
@@ -8275,6 +8279,26 @@ let memberRoutineAssignmentKey = null;
 let memberRoutineIdentity = { userId: "", name: "" };
 let memberRoutineGoalState = { scope: "", userId: "", routineId: "", goals: [] };
 
+// 루틴과 기록 중 어느 쪽이 먼저 로드되어도 같은 회원의 카드에만 반영합니다.
+function syncLastWeights() {
+  const owner = memberRoutineDisplayedUserId;
+  if (appScreen.hidden || memberRoutineComponents.hidden || !owner || owner !== routineChangeState.userId) return;
+  const weights = owner === workoutRecordsUserId
+    ? window.WorkoutExerciseHistory?.lastWeights(workoutRecords, owner) : null;
+  memberRoutineComponents.querySelectorAll(".routine-component-card").forEach(card => {
+    const value = weights?.get(card.dataset.exerciseId);
+    let line = card.querySelector(".routine-last-weight");
+    if (!value) { line?.remove(); return; }
+    if (!line) {
+      line = document.createElement("p");
+      line.className = "routine-last-weight";
+      card.querySelector(".routine-card-dose-record").before(line);
+    }
+    line.textContent = "지난 중량 " + value;
+  });
+}
+window.addEventListener("memberpersonalexerciseschange", syncLastWeights);
+
 function formatMemberRoutineTitle(userId) {
   const name = memberRoutineIdentity.userId === userId ? memberRoutineIdentity.name : "";
   const goals = memberRoutineGoalState.userId === userId &&
@@ -8388,6 +8412,7 @@ function syncMemberRoutineTutorial(state) {
   memberOneDayPtEntry.hidden = true;
   memberRoutineDisplayedUserId = state.userId;
   memberRoutineDisplayedId = null;
+  syncLastWeights();
 }
 
 async function prepareMemberRoutineComponents(data, userId) {
@@ -9021,6 +9046,7 @@ async function loadMemberRoutine(
 
     memberRoutineDisplayedUserId = userId;
     memberRoutineDisplayedId = data.id;
+    syncLastWeights();
     memberOneDayPtEntry.hidden = false;
     if (hasRoutineComponents) void updateMemberRoutineGoals(data, userId, requestId);
 

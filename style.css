@@ -5953,6 +5953,16 @@ textarea.routine-weight-cell {
 :is(#appScreen #memberRoutineComponents, #guestDemoRoutineCards, #adminRoutineJsonPreview) .routine-card-disclosure .routine-component-body-parts:empty { display: block; min-height: 1.5em; }
 :is(#appScreen #memberRoutineComponents, #guestDemoRoutineCards, #adminRoutineJsonPreview) .routine-card-disclosure :is(.routine-component-number, .routine-component-name) { font-size: 19.2px; }
 .routine-card-dose-record { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 13.335px; }
+#memberRoutineComponents .routine-last-weight {
+  margin: 5px 0 0;
+  color: #345578;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.routine-last-weight + .routine-card-dose-record { margin-top: 6px; }
 :is(#appScreen #memberRoutineComponents, #guestDemoRoutineCards, #adminRoutineJsonPreview) .routine-card-dose-record .routine-component-dose { font-size: 15px; line-height: 1.5; white-space: nowrap; }
 :is(#appScreen #memberRoutineComponents, #guestDemoRoutineCards, #adminRoutineJsonPreview) .routine-card-dose-record .routine-weight-button {
   display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px;

@@ -22,9 +22,42 @@
   let transferPreview = null;
   let authSubscription = null;
 
-  function memberVisible() {
-    const app = $("appScreen"), panel = $("workoutLogTabPanel");
-    return Boolean(role === "member" && userId && client && app && !app.hidden && panel && !panel.hidden && document.visibilityState !== "hidden");
+  let homeTimer = 0;
+  const monthOf = day => day.slice(0, 7) + "-01";
+  function activeMonth() {
+    if (role !== "member" || !userId || !client || $("appScreen")?.hidden !== false ||
+        document.visibilityState === "hidden") return "";
+    if ($("routineTabPanel")?.hidden === false) return monthOf(koreanDate(Date.now()));
+    return $("workoutLogTabPanel")?.hidden === false ? view.key : "";
+  }
+  function greeting(data, today) {
+    if (!data?.is_linked || !data.collection_enabled || data.month_state !== "ready" ||
+        !data.attendance_days || data.entries.some(entry => entry.date > today)) return "";
+    // 입장 횟수 대신 달력과 동일한 한국 날짜별 출석일 수를 사용합니다.
+    const days = data.attendance_days;
+    if (!data.entries.some(entry => entry.date === today)) {
+      return days === 1 ? "🔥 이번 달 첫 운동을 기록했어요!" : `🔥 이번 달 ${days}일 운동했어요!`;
+    }
+    if (days === 1) return "🔥 이번 달 첫 운동, 반가워요!";
+    if (days === 2) return "🔥 이번 달 두 번째 운동이에요!";
+    return `🔥 이번 달 ${days >= 8 ? "벌써 " : ""}${days}번째 운동이에요!`;
+  }
+  function renderGreeting() {
+    clearTimeout(homeTimer);
+    const line = $("routineAttendanceGreeting");
+    if (!line) return;
+    const now = Date.now(), today = koreanDate(now), key = monthOf(today);
+    const data = monthCache.get(key)?.data;
+    const message = role === "member" ? greeting(data, today) : "";
+    text(line, message);
+    line.hidden = !message;
+    if ($("routineTabPanel")?.hidden !== false || activeMonth() !== key) return;
+    // 오늘 입장이 아직 동기화되지 않았다면 화면이 열려 있을 때만 저장된 출석을 재확인합니다.
+    const untilTomorrow = Date.parse(today + "T00:00:00+09:00") + 86400000 - now + 100;
+    const waiting = data?.is_linked && data.collection_enabled &&
+      (data.month_state === "syncing" || !data.entries.some(entry => entry.date === today));
+    const delay = waiting || monthError ? Math.min(untilTomorrow, 120000) : untilTomorrow;
+    homeTimer = setTimeout(() => { void loadMonth(); }, delay);
   }
   function adminCurrent(epoch, request, member) {
     return role === "admin" && userId && client && sessionEpoch === epoch && adminRequest === request &&
@@ -45,7 +78,7 @@
     text($("adminAttendanceCandidateName"), ""); text($("adminAttendanceStatus"), "");
     if ($("adminAttendanceCandidate")) $("adminAttendanceCandidate").hidden = true;
     text($("centerAttendanceCount"), "센터 출석"); text($("centerAttendanceStatus"), "");
-    decorate(null);
+    decorate(null); renderGreeting();
   }
   function start(connection, id, nextRole) {
     reset(); client = connection; userId = String(id || ""); role = nextRole;
@@ -90,6 +123,7 @@
       attendance_days: data.attendance_days, visit_count: data.visit_count, entries };
   }
   function renderMonth() {
+    renderGreeting();
     const data = monthCache.get(view.key)?.data || null;
     decorate(data);
     const refreshing = loadingMonth === view.key;
@@ -132,8 +166,8 @@
     details.append(body);
   }
   async function loadMonth(force = false) {
-    if (!memberVisible() || !view.key) return;
-    const key = view.key;
+    const key = activeMonth();
+    if (!key) return;
     if (key < FIRST_DAY || key > koreanDate(Date.now()).slice(0, 7) + "-01") { renderMonth(); return; }
     const cached = monthCache.get(key);
     if ((!force && cached && Date.now() - cached.at < CACHE_MS) || loadingMonth === key) { renderMonth(); return; }
@@ -145,13 +179,13 @@
       let query = client.rpc("broj_my_attendance", { p_month: key });
       if (typeof query.abortSignal === "function") query = query.abortSignal(controller.signal);
       const { data, error } = await query;
-      if (epoch !== sessionEpoch || request !== monthRequest || owner !== userId || view.key !== key) return;
+      if (epoch !== sessionEpoch || request !== monthRequest || owner !== userId) return;
       if (error) throw error;
       const prepared = validateMonth(data, key);
       monthCache.delete(key); monthCache.set(key, { data: prepared, at: Date.now() });
       while (monthCache.size > 12) monthCache.delete(monthCache.keys().next().value);
     } catch {
-      if (epoch !== sessionEpoch || request !== monthRequest || owner !== userId || view.key !== key) return;
+      if (epoch !== sessionEpoch || request !== monthRequest || owner !== userId) return;
       monthError = "LOAD_FAILED";
     } finally {
       if (epoch === sessionEpoch && request === monthRequest) {
@@ -159,12 +193,19 @@
       }
     }
   }
+  function syncActiveMonth() {
+    if (loadingMonth && loadingMonth !== activeMonth()) {
+      monthRequest++; monthAbort?.abort(); monthAbort = null; loadingMonth = ""; monthError = "";
+    }
+    renderMonth();
+    void loadMonth();
+  }
   function onCalendar(year, monthIndex, selected) {
     if (!Number.isInteger(year) || year < 2000 || year > 2100 || !Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) return;
     const key = `${year}-${String(monthIndex + 1).padStart(2, "0")}-01`;
-    if (view.key !== key) { monthRequest++; monthAbort?.abort(); monthAbort = null; loadingMonth = ""; monthError = ""; }
+    if (view.key !== key) monthError = "";
     view = { key, selected: validDay(selected) && selected.slice(0, 7) === key.slice(0, 7) ? selected : "" };
-    renderMonth(); void loadMonth(); void window.CenterMemberships?.load();
+    syncActiveMonth(); void window.CenterMemberships?.load();
   }
 
   function showAdminMessage(message, state = "") {
@@ -387,12 +428,14 @@
     const linked = window.AdminMemberPicker?.linkState(selectedMember);
     if (typeof linked === "boolean" && linked !== Boolean(adminContext.link)) void selectAdminMember(selectedMember, true);
   });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { void loadMonth(); void window.CenterMemberships?.load(); } });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") { syncActiveMonth(); void window.CenterMemberships?.load(); }
+    else clearTimeout(homeTimer);
+  });
   window.CenterAttendance = Object.freeze({ reset,
     startMember: (connection, id) => start(connection, id, "member"),
     startAdmin: (connection, id) => start(connection, id, "admin"),
     onCalendar, onTab: () => {
-      if (!memberVisible()) { monthRequest++; monthAbort?.abort(); monthAbort = null; loadingMonth = ""; }
-      renderMonth(); void loadMonth(); void window.CenterMemberships?.load();
+      syncActiveMonth(); void window.CenterMemberships?.load();
     }, selectAdminMember, isAdminBusy: () => role === "admin" && adminBusy });
 })();

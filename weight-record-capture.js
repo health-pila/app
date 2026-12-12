@@ -185,10 +185,18 @@
       try {
         await verifyUser(record);
         insertStarted = true;
-        const { error } = await client.from("workout_records").insert({
+        const payload = {
           user_id: record.userId, photo_path: attempt.path,
           caption: record.exerciseName + " · 세트별 기록", taken_at: record.takenAt.toISOString()
-        });
+        };
+        // 기존 사진 한 건에만 세트표를 함께 보관합니다. 별도의 운동 기록을 만들지 않습니다.
+        const table = window.WorkoutSetRecords?.clean([{ name: record.exerciseName, sets: record.sets }]);
+        let { error } = await client.from("workout_records").insert(table ? { ...payload, set_records: table } : payload);
+        // 사진과 세트표의 동시 저장을 거부한 구버전 제약에서만 기존 사진 저장 방식으로 호환합니다.
+        if (table && error?.code === "23514" && /workout_set_records_v(?:244|346)_check/.test(error.message)) {
+          await verifyUser(record);
+          ({ error } = await client.from("workout_records").insert(payload));
+        }
         if (error) throw error;
       } catch (error) {
         if (insertStarted) {

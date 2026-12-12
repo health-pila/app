@@ -44,10 +44,7 @@
     if (photo) return [{ exercise: photo, index: null }];
     return (window.WorkoutSetRecords?.clean(record.set_records) || []).map((e,index) => ({exercise:{id:'',name:e.name}, index}));
   }
-  function matchingRecords(record, records, userId, exerciseIndex) {
-    const source = identities(record, userId).find(item => item.index === (exerciseIndex ?? null))?.exercise;
-    if (!source) return {rows:[],ambiguous:false};
-    const candidates = records.flatMap(row => identities(row,userId).map(item => ({row,...item})));
+  function exerciseNames(userId) {
     const names = new Map();
     function remember(id, name) {
       const key = normalizedName(name);
@@ -59,6 +56,53 @@
     if (window.MemberCustomExercises?.getUserId?.() === userId) {
       (window.MemberCustomExercises.getExercises?.() || []).forEach(e => remember(e.exerciseId,e.name));
     }
+    return { names, remember };
+  }
+  function lastWeightedSet(sets) {
+    for (let i = sets.length - 1; i >= 0; i--) {
+      const weight = sets[i].weight.trim().match(/^((?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+))\s*(?:kg|㎏)?$/iu);
+      const kg = weight ? Number(weight[1].replace(",", ".")) : 0;
+      if (!(kg > 0)) continue;
+      const reps = sets[i].reps.trim().match(/^([0-9]+)\s*회?$/u);
+      return kg + "kg" + (Number(reps?.[1]) > 0 ? " × " + Number(reps[1]) + "회" : "");
+    }
+    return "";
+  }
+  // 세트 기록 사진은 운동 ID를 우선합니다. 직접 작성한 표는 종목명이 유일할 때만 연결합니다.
+  function lastWeights(records, userId) {
+    const result = new Map();
+    if (!userId || !records.length) return result;
+    const { names, remember } = exerciseNames(userId);
+    const rows = [];
+    const now = Date.now();
+    for (const row of records) {
+      if (row.user_id && row.user_id !== userId) continue;
+      const at = Date.parse(row.taken_at);
+      if (!Number.isFinite(at) || at > now) continue;
+      const photo = identify(row, userId);
+      if (photo?.id) remember(photo.id, photo.name);
+      const tables = window.WorkoutSetRecords?.clean(row.set_records);
+      if (!tables) continue;
+      tables.forEach((table, index) => {
+        const id = index === 0 ? photo?.id : "";
+        if (id) remember(id, table.name);
+        const value = lastWeightedSet(table.sets);
+        if (value) rows.push({ id, name: table.name, value, at, created: Date.parse(row.created_at) || 0 });
+      });
+    }
+    rows.sort((a, b) => b.at - a.at || b.created - a.created);
+    for (const row of rows) {
+      const ids = names.get(normalizedName(row.name));
+      const id = row.id || (ids?.size === 1 && ids.values().next().value);
+      if (id && !result.has(id)) result.set(id, row.value);
+    }
+    return result;
+  }
+  function matchingRecords(record, records, userId, exerciseIndex) {
+    const source = identities(record, userId).find(item => item.index === (exerciseIndex ?? null))?.exercise;
+    if (!source) return {rows:[],ambiguous:false};
+    const candidates = records.flatMap(row => identities(row,userId).map(item => ({row,...item})));
+    const { names, remember } = exerciseNames(userId);
     candidates.forEach(item => remember(item.exercise.id,item.exercise.name));
     remember(source.id,source.name);
     function key(exercise) {
@@ -115,7 +159,7 @@
         const date = node("time", "workout-exercise-history-date", "운동 날짜: " + context.formatDay(row.taken_at));
         date.dateTime = row.taken_at;
         item.append(date);
-        const tables = window.WorkoutSetRecords?.render(row.set_records);
+        const tables = isCapturePhoto(row, context.userId) ? null : window.WorkoutSetRecords?.render(row.set_records);
         if (row.photo_path) item.append(context.createPhoto(row));
         if (tables) item.append(tables);
         if (row.caption) item.append(node("p", "workout-exercise-history-caption", row.caption));
@@ -156,5 +200,5 @@
     more.addEventListener("click", appendPage);
     return root;
   }
-  window.WorkoutExerciseHistory = Object.freeze({ createPhotoPath, createControl, isCapturePhoto });
+  window.WorkoutExerciseHistory = Object.freeze({ createPhotoPath, createControl, isCapturePhoto, lastWeights });
 })();

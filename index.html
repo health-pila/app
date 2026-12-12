@@ -25,11 +25,11 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="1200">
   <meta property="og:image:alt" content="헬스와 필라테스 화곡점 글자와 주황색 운동 심벌이 함께 있는 센터 로고">
-  <meta name="app-version" content="440">
+  <meta name="app-version" content="441">
   <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png?v=468131089e169951c9e69bd2da2438b9936a820229a0946a0780a358f6713fbe">
 
 
-  <link rel="stylesheet" href="style.css?v=86ac6cedb6f347f63630bacc1bd9022e777f036a4168251a2386cc506dff831d">
+  <link rel="stylesheet" href="style.css?v=a4104362a1f0f607b6b87280f3e0e887b7b78d969a8664d4ee27086b0b1e5301">
   <script src="pull-to-refresh-guard.js?v=589f4dc678016b6b9c0179220c23481e552204c5ad1ca69e36e58ed441790f8b" defer></script>
   <script src="input-scroll-guard.js?v=25bedcfb010f756c9f3d6ebb170e82ec0bbda9ef0c97278f80483b179d53627c" defer></script>
   <link rel="stylesheet" href="cardio-programs.css?v=bf29d8a988d344c483cd0c6cbe8e618ce106ff43dc2c948376f4d5a3e597a32a">
@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="center-member-access.css?v=2e55a4c6dc6794fd2ade5a186fef00c89b7bff8153c0249d9653eb6bd5ee0ba4">
   <link rel="stylesheet" href="center-memberships.css?v=9661715980532f4889a6bc0a4f76c6f577c070f0e9a554b9924f58ebda396dfe">
   <link rel="stylesheet" href="payment-fulfillment.css?v=8bd9c9fce26ec274e75f9a3b81f431a626ca697c1d3bb686141877a47e50a313">
-  <link rel="stylesheet" href="center-attendance.css?v=4d87b679f249f2d4d1b711409eb3f117bb2efc8a906aff8f0e2090fafe521b23">
+  <link rel="stylesheet" href="center-attendance.css?v=2fa5082f117669fbf89d1f4a772b13ddad66f9fa21716b6a188820cfa1d7fab0">
   <link rel="stylesheet" href="login-timing.css?v=e8b1744717916e861235f4dc5f5228a6be9cc312735cd812b19c67b38a79f884">
   <link rel="stylesheet" href="pilates-guide.css?v=69583f38a234c4617e93433d4079d889a6ce62295ad490254c8e7f068906713a">
   <script src="pilates-guide.js?v=93cc1e287a5e95fddf038369838d07ed2157f6135435677ad154b11df0d33bd0" defer></script>
@@ -244,6 +244,7 @@
       <header class="member-routine-hero">
         <h2 id="memberRoutinePageHeading">나에게 맞춘 운동 루틴</h2>
       </header>
+      <p id="routineAttendanceGreeting" class="routine-attendance-greeting" role="status" hidden></p>
 
       <div class="member-routine-menu" role="tablist" aria-label="운동 구성 메뉴">
         <button id="memberAssignedRoutineMenuButton" class="member-routine-menu-button is-active" type="button"
@@ -1527,7 +1528,7 @@
     </div>
   </dialog>
 
-  <script src="app-assets.js?v=b16ee1977c65d3049c9a839ec33c4eb95be6097c3f19786823d5bf4b00192edf"></script>
+  <script src="app-assets.js?v=afaae4092e4d9d8dfefc57fa689ec458fc443da915e0d57410aedca5cf6dd0d9"></script>
   <script src="deferred-images.js?v=663181d66366be28299e333f15b39eff5f1f4d79844e3b2eb3b3131358e7e18a"></script>
   <script src="login-timing.js?v=bf62a9708baa815f23755757b4ba7a3c7bfe54d2d6a678bab613c169e4e4afe4"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
@@ -1535,8 +1536,8 @@
   <script src="exercise-data.js?v=ea7029b4ae4aa88043630af2af1c089f01f8c6471e0f316216f56950206ccd1a"></script>
   <script src="member-custom-exercises.js?v=bc795a7c84a63f14db938dd095edac67e59cdcb6932fec734a7bb474a1a60445"></script>
 <script src="exercise-content-sync.js?v=f798d08fb630566775ed5ba521e666f093a71d0f68a35b195907eb63f9efd77a"></script>
-  <script src="workout-exercise-history.js?v=d6483610ea87716d36775c161c77b1f24ae296145ccbe7f7cbb208f3f4902d14"></script>
-  <script src="weight-record-capture.js?v=6bc845527fdae57bb305ef46a595555ab4820a89df759f108e3859cfd2f78721"></script>
+  <script src="workout-exercise-history.js?v=e4477c9c66327210d401c58b95b7dc38aa39f24bfc8f870c0d37d631ba14f32e"></script>
+  <script src="weight-record-capture.js?v=b3e0fd18c592de145bd9cbfa158be71a06c6ea909303bf268bd61be4380d094e"></script>
   <script src="member-workout-completion.js?v=69c5a742162e03ad5b2b4977c6eb587d2c3269d383d2f14d26ae0d05f75a3b58"></script>
   <script src="routine-components.js?v=39fb0e87dc1a9c1208896298535cb4be011ab5f0adeab1ef8ad0d3fc6be415f1"></script>
   <script src="member-routine-tutorial.js?v=fa1e9e753bf2705b5a5bf705894cbe4a2bfe534651e79b37e6970ce9c239911a"></script>
@@ -1555,8 +1556,8 @@
   <script src="center-member-access.js?v=f4640aadf074556cab1c2f31bb1e8ccfda01f227e5369faad50bdb9fdcba055a"></script>
   <script src="app-usage.js?v=bcf55db434f4943e59d7de36f50a8ce9bba1e891df2104722e67db7c18f83b31"></script>
   <script src="center-memberships.js?v=f0ad31d73fbfdbb7b0eaef9111436a0dd5184d642c23e2dd10b522a970943e82"></script>
-  <script src="center-attendance.js?v=c31b880d08f4d6354b2a38d91d67ac9c432fe5eefbd0b430e61afb812fc8f676"></script>
-  <script src="script.js?v=649143df3975ae2c2110ac379333850e056b7f79e9ea67a5c8e2b88cc0610dbd"></script>
+  <script src="center-attendance.js?v=197a877c0cb8bc4ee37199930a74b83bed91a9602faffc39c9958497b6ca3b9d"></script>
+  <script src="script.js?v=7ef63b4b53452e84b3a0b3138f5dd943ea1751b313c2d1144df09b9d466a9abd"></script>
   <script src="guest-demo.js?v=f46b459ae4dc9a3b1c3a5bb61cdd575ba0647bde4eb1b28606c511f947e4a906"></script>
 </body>
 
